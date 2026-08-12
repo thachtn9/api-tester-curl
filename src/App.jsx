@@ -239,9 +239,9 @@ export default function App() {
   };
 
   // Select request item from Sidebar (History or Collection)
-  const handleSelectRequest = (req) => {
+  const handleSelectRequest = (req, isCollection = false) => {
     if (!req) return;
-    setActiveRequestId(req.id || null);
+    setActiveRequestId(isCollection ? (req.id || null) : null);
     if (req.method) setMethod(req.method);
     if (req.url) setUrl(req.url);
     if (req.headers && Array.isArray(req.headers)) setHeaders(req.headers);

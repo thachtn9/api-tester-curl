@@ -295,7 +295,7 @@ export default function Sidebar({
                   <div
                     key={item.id}
                     className="history-item"
-                    onClick={() => onSelectRequest && onSelectRequest(item)}
+                    onClick={() => onSelectRequest && onSelectRequest(item, false)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -420,7 +420,7 @@ export default function Sidebar({
                             reqs.map((req, idx) => (
                               <div
                                 key={req.id || idx}
-                                onClick={() => onSelectRequest && onSelectRequest(req)}
+                                onClick={() => onSelectRequest && onSelectRequest(req, true)}
                                 style={{
                                   display: 'flex',
                                   alignItems: 'center',
