@@ -64,19 +64,57 @@ export default function App() {
   // Modal control state
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
 
-  // Panel Resizing State
-  const [sidebarWidth, setSidebarWidth] = useState(280);
-  const [requestWidth, setRequestWidth] = useState(480);
+  // Panel Resizing State (persisted in localStorage)
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try {
+      const saved = localStorage.getItem('api_tester_sidebar_width');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 180 && parsed <= 600) return parsed;
+      }
+    } catch {}
+    return 280;
+  });
+
+  const [requestWidth, setRequestWidth] = useState(() => {
+    try {
+      const saved = localStorage.getItem('api_tester_request_width');
+      if (saved) {
+        const parsed = parseInt(saved, 10);
+        if (!isNaN(parsed) && parsed >= 250 && parsed <= 1200) return parsed;
+      }
+    } catch {}
+    return 480;
+  });
+
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false);
   const [isDraggingRequest, setIsDraggingRequest] = useState(false);
+
+  // Persist sidebar width on change
+  useEffect(() => {
+    try {
+      localStorage.setItem('api_tester_sidebar_width', String(sidebarWidth));
+    } catch (e) {
+      console.error('Failed to save sidebar width to localStorage:', e);
+    }
+  }, [sidebarWidth]);
+
+  // Persist request panel width on change
+  useEffect(() => {
+    try {
+      localStorage.setItem('api_tester_request_width', String(requestWidth));
+    } catch (e) {
+      console.error('Failed to save request panel width to localStorage:', e);
+    }
+  }, [requestWidth]);
 
   useEffect(() => {
     const handleMouseMove = (e) => {
       if (isDraggingSidebar) {
-        const newWidth = Math.max(200, Math.min(500, e.clientX));
+        const newWidth = Math.max(200, Math.min(600, e.clientX));
         setSidebarWidth(newWidth);
       } else if (isDraggingRequest) {
-        const newReqWidth = Math.max(300, Math.min(window.innerWidth - sidebarWidth - 300, e.clientX - sidebarWidth - 6));
+        const newReqWidth = Math.max(280, Math.min(window.innerWidth - sidebarWidth - 280, e.clientX - sidebarWidth - 6));
         setRequestWidth(newReqWidth);
       }
     };
