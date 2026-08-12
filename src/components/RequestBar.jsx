@@ -1,4 +1,6 @@
-import { Send, Bookmark, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Send, Bookmark, Loader2, Terminal, Check } from 'lucide-react';
+import { generateCurl } from '../utils/curlGenerator';
 
 /**
  * Main Request Input Bar component.
@@ -8,8 +10,11 @@ import { Send, Bookmark, Loader2 } from 'lucide-react';
  * @param {Function} props.setMethod - State setter for HTTP method
  * @param {string} [props.url=''] - Current URL input string
  * @param {Function} props.setUrl - State setter for URL input string
+ * @param {Array} [props.headers=[]] - Active request headers
+ * @param {string} [props.body=''] - Active request body payload
  * @param {Function} props.onSend - Callback when clicking Send or pressing Enter
  * @param {Function} [props.onSave] - Callback when clicking Save to collection
+ * @param {Function} [props.onCopyCurl] - Optional custom handler for copying cURL
  * @param {boolean} [props.loading=false] - Indicates active HTTP request in-flight
  */
 export default function RequestBar({
@@ -17,10 +22,15 @@ export default function RequestBar({
   setMethod,
   url = '',
   setUrl,
+  headers = [],
+  body = '',
   onSend,
   onSave,
+  onCopyCurl,
   loading = false
 }) {
+  const [copiedCurl, setCopiedCurl] = useState(false);
+
   const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'];
 
   const getMethodColor = (m) => {
@@ -39,6 +49,17 @@ export default function RequestBar({
       e.preventDefault();
       if (onSend) onSend();
     }
+  };
+
+  const handleCopyCurlClick = () => {
+    if (onCopyCurl) {
+      onCopyCurl();
+    } else {
+      const curlCmd = generateCurl({ method, url, headers, body });
+      navigator.clipboard.writeText(curlCmd);
+    }
+    setCopiedCurl(true);
+    setTimeout(() => setCopiedCurl(false), 2000);
   };
 
   return (
@@ -86,6 +107,23 @@ export default function RequestBar({
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          {/* Copy cURL Button */}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleCopyCurlClick}
+            title="Copy request as cURL command"
+            style={{ padding: '0.55rem 0.85rem' }}
+          >
+            {copiedCurl ? (
+              <Check size={16} style={{ color: 'var(--status-2xx)' }} />
+            ) : (
+              <Terminal size={16} style={{ color: 'var(--accent-cyan)' }} />
+            )}
+            <span style={{ display: 'inline' }}>{copiedCurl ? 'Copied!' : 'cURL'}</span>
+          </button>
+
+          {/* Save Request Button */}
           {onSave && (
             <button
               type="button"
@@ -99,6 +137,7 @@ export default function RequestBar({
             </button>
           )}
 
+          {/* Send Request Button */}
           <button
             type="button"
             className="btn btn-primary"

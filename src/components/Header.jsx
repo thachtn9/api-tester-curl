@@ -9,7 +9,7 @@ import { Globe, Terminal, Trash2, RotateCcw, X, Check, Code2, ChevronDown } from
  * @param {Function} [props.onClearHistory] - Callback to clear request history
  * @param {Function} [props.onResetRequest] - Callback to reset current request editor
  */
-export default function Header({ onImportCurl, onClearHistory, onResetRequest }) {
+export default function Header({ onImportCurl, onClearHistory, onResetRequest, onOpenCurlModal }) {
   const [showCurlModal, setShowCurlModal] = useState(false);
   const [curlText, setCurlText] = useState('');
   const [showClearDropdown, setShowClearDropdown] = useState(false);
@@ -72,7 +72,7 @@ export default function Header({ onImportCurl, onClearHistory, onResetRequest })
           {/* Import cURL Button */}
           <button 
             className="btn btn-secondary" 
-            onClick={() => setShowCurlModal(true)}
+            onClick={() => onOpenCurlModal ? onOpenCurlModal() : setShowCurlModal(true)}
             title="Import request from cURL command"
           >
             <Terminal size={16} style={{ color: 'var(--accent-cyan)' }} />
