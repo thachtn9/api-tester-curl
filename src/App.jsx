@@ -8,14 +8,10 @@ import ResponseViewer from './components/ResponseViewer';
 import CurlModal from './components/CurlModal';
 import { sendHttpRequest } from './services/apiService';
 import { 
-  getHistory, 
-  saveHistory, 
-  clearHistory, 
   getCollections, 
-  saveCollection, 
-  deleteCollection,
   deleteCollectionRequest,
-  deleteDomainCollectionGroup
+  deleteDomainCollectionGroup,
+  autoSaveToCollection
 } from './services/storageService';
 import { generateCurl } from './utils/curlGenerator';
 
@@ -61,8 +57,7 @@ export default function App() {
   const [response, setResponse] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Storage state
-  const [history, setHistoryList] = useState(() => getHistory());
+  // Storage state (Collections only)
   const [collections, setCollectionsList] = useState(() => getCollections());
   const [activeRequestId, setActiveRequestId] = useState(null);
 
@@ -142,8 +137,8 @@ export default function App() {
     setResponse(res);
     setLoading(false);
 
-    // Save executed request to history storage
-    const historyItem = {
+    // Save executed request directly to collections
+    const reqItem = {
       id: activeRequestId || undefined,
       method,
       url: fullUrl,
@@ -156,11 +151,8 @@ export default function App() {
       timeMs: res.timeMs,
       timestamp: new Date().toISOString()
     };
-    const updatedHistory = saveHistory(historyItem);
-    setHistoryList(updatedHistory);
 
-    // Auto-save & replace in collections
-    const updatedCollections = autoSaveToCollection(historyItem);
+    const updatedCollections = autoSaveToCollection(reqItem);
     setCollectionsList(updatedCollections);
   };
 
@@ -198,73 +190,16 @@ export default function App() {
     setResponse(null);
   };
 
-  // Clear all history
-  const handleClearHistory = () => {
-    const updated = clearHistory();
-    setHistoryList(updated);
-  };
-
-  // Save current request to collection
-  const handleSaveToCollection = (reqItem) => {
-    let reqToSave = reqItem;
-    if (!reqToSave) {
-      let reqName = 'New Request';
-      try {
-        if (url) reqName = new URL(/^https?:\/\//i.test(url) ? url : 'http://' + url).pathname || url;
-      } catch {
-        reqName = url || 'New Request';
-      }
-      reqToSave = {
-        id: activeRequestId || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
-        name: `${method} ${reqName}`,
-        method,
-        url,
-        headers,
-        params: queryParams,
-        body,
-        bodyType
-      };
-    } else if (!reqToSave.id) {
-      reqToSave = {
-        ...reqToSave,
-        id: activeRequestId || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7)
-      };
-    }
-
-    const updated = saveCollection({
-      name: 'API Collection',
-      requests: [reqToSave]
-    });
-    setCollectionsList(updated);
-  };
-
-  // Select request item from Sidebar (History or Collection)
-  const handleSelectRequest = (req, isCollection = false) => {
+  // Select request item from Collections
+  const handleSelectRequest = (req) => {
     if (!req) return;
-    setActiveRequestId(isCollection ? (req.id || null) : null);
+    setActiveRequestId(req.id || null);
     if (req.method) setMethod(req.method);
     if (req.url) setUrl(req.url);
     if (req.headers && Array.isArray(req.headers)) setHeaders(req.headers);
     if (req.params && Array.isArray(req.params)) setQueryParams(req.params);
     if (req.body !== undefined) setBody(req.body);
     if (req.bodyType) setBodyType(req.bodyType);
-  };
-
-  // Delete single history item by ID
-  const handleDeleteHistoryItem = (id) => {
-    const filtered = history.filter(item => item.id !== id);
-    setHistoryList(filtered);
-    try {
-      localStorage.setItem('api_tester_history', JSON.stringify(filtered));
-    } catch (e) {
-      console.error('Failed to update history in localStorage:', e);
-    }
-  };
-
-  // Delete single collection by ID
-  const handleDeleteCollection = (id) => {
-    const updated = deleteCollection(id);
-    setCollectionsList(updated);
   };
 
   // Delete single request from collection
@@ -298,7 +233,6 @@ export default function App() {
       <Header 
         onImportCurl={handleImportCurl}
         onCopyCurl={handleCopyCurl}
-        onClearHistory={handleClearHistory}
         onResetRequest={handleResetRequest}
         onOpenCurlModal={() => setIsCurlModalOpen(true)}
       />
@@ -306,18 +240,13 @@ export default function App() {
       {/* Main 3-Column Flat Layout Container */}
       <div style={{ display: 'flex', flex: 1, height: 'calc(100vh - 58px)', overflow: 'hidden' }}>
         
-        {/* Frame 1: Left Sidebar (History & Collections) */}
+        {/* Frame 1: Left Sidebar (Collections only) */}
         <div style={{ width: `${sidebarWidth}px`, flexShrink: 0, height: '100%', overflow: 'hidden' }}>
           <Sidebar
-            history={history}
             collections={collections}
             onSelectRequest={handleSelectRequest}
-            onDeleteHistory={handleDeleteHistoryItem}
-            onDeleteCollection={handleDeleteCollection}
             onDeleteCollectionRequest={handleDeleteCollectionRequest}
             onDeleteDomainGroup={handleDeleteDomainGroup}
-            onSaveToCollection={handleSaveToCollection}
-            onClearHistory={handleClearHistory}
           />
         </div>
 

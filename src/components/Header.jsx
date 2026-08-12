@@ -11,7 +11,7 @@ import { Globe, Terminal, Plus, X, Check, Code2, Copy } from 'lucide-react';
  * @param {Function} [props.onResetRequest] - Callback to reset current request editor
  * @param {Function} [props.onOpenCurlModal] - Callback to open cURL import modal
  */
-export default function Header({ onImportCurl, onCopyCurl, onClearHistory, onResetRequest, onOpenCurlModal }) {
+export default function Header({ onImportCurl, onCopyCurl, onResetRequest, onOpenCurlModal }) {
   const [showCurlModal, setShowCurlModal] = useState(false);
   const [curlText, setCurlText] = useState('');
   const [importSuccess, setImportSuccess] = useState(false);
