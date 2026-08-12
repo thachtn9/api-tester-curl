@@ -165,13 +165,16 @@ export default function Sidebar({
     <aside 
       className="card-panel" 
       style={{ 
-        width: '320px', 
-        minWidth: '280px', 
+        width: '100%', 
+        height: '100%', 
         display: 'flex', 
         flexDirection: 'column',
-        height: '100%',
-        maxHeight: 'calc(100vh - 120px)',
-        overflow: 'hidden'
+        overflow: 'hidden',
+        borderTop: 'none',
+        borderBottom: 'none',
+        borderLeft: 'none',
+        borderRight: 'none',
+        borderRadius: 0
       }}
     >
       {/* Tabs Switcher */}

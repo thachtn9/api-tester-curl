@@ -130,7 +130,7 @@ export default function ResponseViewer({ response, loading }) {
   const headerEntries = Object.entries(response.headers || {});
 
   return (
-    <div className="card-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="card-panel" style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', borderTop: 'none', borderBottom: 'none', borderLeft: 'none', borderRight: 'none', borderRadius: 0 }}>
       
       {/* Response Header / Metadata Bar */}
       <div 
@@ -163,6 +163,23 @@ export default function ResponseViewer({ response, loading }) {
             <HardDrive size={14} style={{ color: 'var(--accent-indigo)' }} />
             <span className="font-mono" style={{ fontWeight: 600 }}>{response.sizeKb || 0} KB</span>
           </div>
+
+          {/* Proxy Mode Badge */}
+          {response.viaProxy && (
+            <span 
+              className="badge" 
+              style={{ 
+                fontSize: '0.725rem', 
+                padding: '0.2rem 0.5rem', 
+                backgroundColor: 'rgba(6, 182, 212, 0.15)', 
+                color: 'var(--accent-cyan)', 
+                border: '1px solid rgba(6, 182, 212, 0.3)' 
+              }}
+              title="Request executed via local CORS proxy"
+            >
+              ⚡ via Proxy
+            </span>
+          )}
         </div>
 
         {/* Right: Copy Body Button */}

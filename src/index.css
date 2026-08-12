@@ -98,17 +98,40 @@ body {
 
 /* Custom Utility Classes */
 
-/* Card Panels */
+/* Card Panels - Flat Design */
 .card-panel {
   background-color: var(--panel-surface);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-.card-panel:hover {
-  border-color: rgba(255, 255, 255, 0.12);
+/* Vertical Resize Divider Handle */
+.resize-divider {
+  width: 6px;
+  cursor: col-resize;
+  background-color: transparent;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.resize-divider::after {
+  content: '';
+  width: 1px;
+  height: 100%;
+  background-color: var(--border-color);
+  transition: background-color 0.15s ease, width 0.15s ease;
+}
+
+.resize-divider:hover::after,
+.resize-divider.dragging::after {
+  background-color: var(--accent-indigo);
+  width: 3px;
 }
 
 /* Buttons */

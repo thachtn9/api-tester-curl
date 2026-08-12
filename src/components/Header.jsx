@@ -32,7 +32,7 @@ export default function Header({ onImportCurl, onClearHistory, onResetRequest, o
   };
 
   return (
-    <header className="card-panel" style={{ padding: '0.875rem 1.25rem', marginBottom: '1rem', borderRadius: 'var(--radius-md)' }}>
+    <header className="card-panel" style={{ padding: '0.75rem 1.25rem', borderBottom: '1px solid var(--border-color)', borderLeft: 'none', borderRight: 'none', borderTop: 'none', borderRadius: 0, marginBottom: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         
         {/* Logo & Title */}

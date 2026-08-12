@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import RequestBar from './components/RequestBar';
@@ -67,6 +67,44 @@ export default function App() {
 
   // Modal control state
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
+
+  // Panel Resizing State
+  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [requestWidth, setRequestWidth] = useState(480);
+  const [isDraggingSidebar, setIsDraggingSidebar] = useState(false);
+  const [isDraggingRequest, setIsDraggingRequest] = useState(false);
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (isDraggingSidebar) {
+        const newWidth = Math.max(200, Math.min(500, e.clientX));
+        setSidebarWidth(newWidth);
+      } else if (isDraggingRequest) {
+        const newReqWidth = Math.max(300, Math.min(window.innerWidth - sidebarWidth - 300, e.clientX - sidebarWidth - 6));
+        setRequestWidth(newReqWidth);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsDraggingSidebar(false);
+      setIsDraggingRequest(false);
+    };
+
+    if (isDraggingSidebar || isDraggingRequest) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'col-resize';
+    } else {
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+    }
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDraggingSidebar, isDraggingRequest, sidebarWidth]);
 
   // Send HTTP Request Handler
   const handleSendRequest = async () => {
@@ -232,8 +270,8 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)', padding: '1rem' }}>
-      {/* Top Header */}
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)', overflow: 'hidden' }}>
+      {/* Flat Top Navbar Header */}
       <Header 
         onImportCurl={handleImportCurl}
         onClearHistory={handleClearHistory}
@@ -241,23 +279,46 @@ export default function App() {
         onOpenCurlModal={() => setIsCurlModalOpen(true)}
       />
 
-      {/* Main Container Layout */}
-      <div style={{ display: 'flex', gap: '1rem', flex: 1, height: 'calc(100vh - 120px)', overflow: 'hidden' }}>
-        {/* Left Sidebar */}
-        <Sidebar
-          history={history}
-          collections={collections}
-          onSelectRequest={handleSelectRequest}
-          onDeleteHistory={handleDeleteHistoryItem}
-          onDeleteCollection={handleDeleteCollection}
-          onDeleteCollectionRequest={handleDeleteCollectionRequest}
-          onDeleteDomainGroup={handleDeleteDomainGroup}
-          onSaveToCollection={handleSaveToCollection}
-          onClearHistory={handleClearHistory}
+      {/* Main 3-Column Flat Layout Container */}
+      <div style={{ display: 'flex', flex: 1, height: 'calc(100vh - 58px)', overflow: 'hidden' }}>
+        
+        {/* Frame 1: Left Sidebar (History & Collections) */}
+        <div style={{ width: `${sidebarWidth}px`, flexShrink: 0, height: '100%', overflow: 'hidden' }}>
+          <Sidebar
+            history={history}
+            collections={collections}
+            onSelectRequest={handleSelectRequest}
+            onDeleteHistory={handleDeleteHistoryItem}
+            onDeleteCollection={handleDeleteCollection}
+            onDeleteCollectionRequest={handleDeleteCollectionRequest}
+            onDeleteDomainGroup={handleDeleteDomainGroup}
+            onSaveToCollection={handleSaveToCollection}
+            onClearHistory={handleClearHistory}
+          />
+        </div>
+
+        {/* Resize Divider 1 */}
+        <div 
+          className={`resize-divider ${isDraggingSidebar ? 'dragging' : ''}`}
+          onMouseDown={() => setIsDraggingSidebar(true)}
+          title="Drag to resize Sidebar"
         />
 
-        {/* Main Workspace Area */}
-        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem', overflow: 'hidden' }}>
+        {/* Frame 2: Center Request Builder */}
+        <div 
+          style={{ 
+            width: `${requestWidth}px`, 
+            flexShrink: 0, 
+            height: '100%', 
+            display: 'flex', 
+            flexDirection: 'column', 
+            padding: '0.875rem',
+            backgroundColor: 'var(--panel-surface)',
+            borderRight: '1px solid var(--border-color)',
+            borderLeft: '1px solid var(--border-color)',
+            overflow: 'hidden'
+          }}
+        >
           {/* Top Request Input Bar */}
           <RequestBar
             method={method}
@@ -272,100 +333,102 @@ export default function App() {
             loading={loading}
           />
 
-          {/* Editor & Response Split View */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.75rem', overflow: 'hidden' }}>
-            
-            {/* Top Split Panel: Request Parameters / Headers / Body Editor */}
-            <div className="card-panel" style={{ flex: 1, minHeight: '220px', display: 'flex', flexDirection: 'column', padding: '1rem', overflow: 'hidden' }}>
-              {/* Request Details Tabs */}
-              <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)', marginBottom: '0.75rem', gap: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{
-                    borderBottom: activeTab === 'params' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
-                    backgroundColor: activeTab === 'params' ? 'var(--accent-indigo-alpha)' : 'transparent',
-                    color: activeTab === 'params' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
-                    fontWeight: activeTab === 'params' ? 600 : 400
-                  }}
-                  onClick={() => setActiveTab('params')}
-                >
-                  Params ({queryParams.filter(p => p.enabled && p.key).length})
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{
-                    borderBottom: activeTab === 'headers' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
-                    backgroundColor: activeTab === 'headers' ? 'var(--accent-indigo-alpha)' : 'transparent',
-                    color: activeTab === 'headers' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
-                    fontWeight: activeTab === 'headers' ? 600 : 400
-                  }}
-                  onClick={() => setActiveTab('headers')}
-                >
-                  Headers ({headers.filter(h => h.enabled && h.key).length})
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  style={{
-                    borderBottom: activeTab === 'body' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
-                    backgroundColor: activeTab === 'body' ? 'var(--accent-indigo-alpha)' : 'transparent',
-                    color: activeTab === 'body' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
-                    fontWeight: activeTab === 'body' ? 600 : 400
-                  }}
-                  onClick={() => setActiveTab('body')}
-                >
-                  Body ({bodyType.toUpperCase()})
-                </button>
-              </div>
-
-              {/* Tab Contents Container */}
-              <div style={{ flex: 1, overflowY: 'auto' }}>
-                {activeTab === 'params' && (
-                  <KeyValueEditor
-                    items={queryParams}
-                    onChange={setQueryParams}
-                    title="URL Query Parameters"
-                    placeholderKey="Parameter"
-                    placeholderValue="Value"
-                    addButtonText="+ Add Parameter"
-                  />
-                )}
-
-                {activeTab === 'headers' && (
-                  <KeyValueEditor
-                    items={headers}
-                    onChange={setHeaders}
-                    title="HTTP Headers"
-                    placeholderKey="Header"
-                    placeholderValue="Value"
-                    addButtonText="+ Add Header"
-                  />
-                )}
-
-                {activeTab === 'body' && (
-                  <BodyEditor
-                    body={body}
-                    onChange={setBody}
-                    bodyType={bodyType}
-                    onBodyTypeChange={setBodyType}
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* Bottom Split Panel: Response Viewer */}
-            <ResponseViewer 
-              response={response} 
-              loading={loading} 
-            />
-
+          {/* Request Details Tabs */}
+          <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)', marginTop: '0.75rem', marginBottom: '0.75rem', gap: '0.5rem' }}>
+            <button
+              type="button"
+              className="btn"
+              style={{
+                borderBottom: activeTab === 'params' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                borderRadius: 0,
+                backgroundColor: activeTab === 'params' ? 'var(--accent-indigo-alpha)' : 'transparent',
+                color: activeTab === 'params' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'params' ? 600 : 400
+              }}
+              onClick={() => setActiveTab('params')}
+            >
+              Params ({queryParams.filter(p => p.enabled && p.key).length})
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{
+                borderBottom: activeTab === 'headers' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                borderRadius: 0,
+                backgroundColor: activeTab === 'headers' ? 'var(--accent-indigo-alpha)' : 'transparent',
+                color: activeTab === 'headers' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'headers' ? 600 : 400
+              }}
+              onClick={() => setActiveTab('headers')}
+            >
+              Headers ({headers.filter(h => h.enabled && h.key).length})
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{
+                borderBottom: activeTab === 'body' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                borderRadius: 0,
+                backgroundColor: activeTab === 'body' ? 'var(--accent-indigo-alpha)' : 'transparent',
+                color: activeTab === 'body' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'body' ? 600 : 400
+              }}
+              onClick={() => setActiveTab('body')}
+            >
+              Body ({bodyType.toUpperCase()})
+            </button>
           </div>
-        </main>
+
+          {/* Tab Contents Container */}
+          <div style={{ flex: 1, overflowY: 'auto' }}>
+            {activeTab === 'params' && (
+              <KeyValueEditor
+                items={queryParams}
+                onChange={setQueryParams}
+                title="URL Query Parameters"
+                placeholderKey="Parameter"
+                placeholderValue="Value"
+                addButtonText="+ Add Parameter"
+              />
+            )}
+
+            {activeTab === 'headers' && (
+              <KeyValueEditor
+                items={headers}
+                onChange={setHeaders}
+                title="HTTP Headers"
+                placeholderKey="Header"
+                placeholderValue="Value"
+                addButtonText="+ Add Header"
+              />
+            )}
+
+            {activeTab === 'body' && (
+              <BodyEditor
+                body={body}
+                onChange={setBody}
+                bodyType={bodyType}
+                onBodyTypeChange={setBodyType}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* Resize Divider 2 */}
+        <div 
+          className={`resize-divider ${isDraggingRequest ? 'dragging' : ''}`}
+          onMouseDown={() => setIsDraggingRequest(true)}
+          title="Drag to resize Request Editor vs Response Viewer"
+        />
+
+        {/* Frame 3: Right Response Viewer */}
+        <div style={{ flex: 1, minWidth: '300px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-secondary)', overflow: 'hidden' }}>
+          <ResponseViewer 
+            response={response} 
+            loading={loading} 
+          />
+        </div>
+
       </div>
 
       {/* cURL Import Modal Overlay */}
