@@ -12,6 +12,22 @@ function extractDomain(url) {
   }
 }
 
+function formatRelativePath(url) {
+  if (!url || typeof url !== 'string' || !url.trim()) return url || '';
+  try {
+    const rawUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : 'http://' + url.trim();
+    const parsed = new URL(rawUrl);
+    const fullPath = (parsed.pathname || '') + (parsed.search || '');
+    if (fullPath.startsWith('/')) {
+      const stripped = fullPath.slice(1);
+      return stripped || '/';
+    }
+    return fullPath || url;
+  } catch {
+    return url.replace(/^https?:\/\/[^/]+\/?/i, '') || url;
+  }
+}
+
 /**
  * Sidebar component supporting History and Saved Collections tabs, search, item loading, deletion, and saving.
  * 
@@ -418,8 +434,12 @@ export default function Sidebar({
                                   <span className={`font-mono ${getMethodClass(req.method)}`} style={{ fontSize: '0.7rem', fontWeight: 700, minWidth: '38px' }}>
                                     {req.method || 'GET'}
                                   </span>
-                                  <span className="font-mono" style={{ fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {req.name || req.url}
+                                  <span 
+                                    className="font-mono" 
+                                    style={{ fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                    title={req.url || req.name}
+                                  >
+                                    {formatRelativePath(req.url || req.name)}
                                   </span>
                                 </div>
 
