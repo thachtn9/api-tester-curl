@@ -258,11 +258,13 @@ export default function App() {
               {/* Request Details Tabs */}
               <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)', marginBottom: '0.75rem', gap: '0.5rem' }}>
                 <button
+                  type="button"
                   className="btn"
                   style={{
                     borderBottom: activeTab === 'params' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                    borderRadius: 0,
-                    color: activeTab === 'params' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
+                    backgroundColor: activeTab === 'params' ? 'var(--accent-indigo-alpha)' : 'transparent',
+                    color: activeTab === 'params' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
                     fontWeight: activeTab === 'params' ? 600 : 400
                   }}
                   onClick={() => setActiveTab('params')}
@@ -270,11 +272,13 @@ export default function App() {
                   Params ({queryParams.filter(p => p.enabled && p.key).length})
                 </button>
                 <button
+                  type="button"
                   className="btn"
                   style={{
                     borderBottom: activeTab === 'headers' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                    borderRadius: 0,
-                    color: activeTab === 'headers' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
+                    backgroundColor: activeTab === 'headers' ? 'var(--accent-indigo-alpha)' : 'transparent',
+                    color: activeTab === 'headers' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
                     fontWeight: activeTab === 'headers' ? 600 : 400
                   }}
                   onClick={() => setActiveTab('headers')}
@@ -282,10 +286,12 @@ export default function App() {
                   Headers ({headers.filter(h => h.enabled && h.key).length})
                 </button>
                 <button
+                  type="button"
                   className="btn"
                   style={{
                     borderBottom: activeTab === 'body' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                    borderRadius: 0,
+                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
+                    backgroundColor: activeTab === 'body' ? 'var(--accent-indigo-alpha)' : 'transparent',
                     color: activeTab === 'body' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
                     fontWeight: activeTab === 'body' ? 600 : 400
                   }}
