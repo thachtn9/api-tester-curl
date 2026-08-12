@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Globe, Terminal, Trash2, RotateCcw, X, Check, Code2, ChevronDown } from 'lucide-react';
+import { Globe, Terminal, Plus, X, Check, Code2 } from 'lucide-react';
 
 /**
  * Header component for REST API Studio
@@ -8,11 +8,11 @@ import { Globe, Terminal, Trash2, RotateCcw, X, Check, Code2, ChevronDown } from
  * @param {Function} [props.onImportCurl] - Callback receiving parsed cURL object or raw cURL string
  * @param {Function} [props.onClearHistory] - Callback to clear request history
  * @param {Function} [props.onResetRequest] - Callback to reset current request editor
+ * @param {Function} [props.onOpenCurlModal] - Callback to open cURL import modal
  */
 export default function Header({ onImportCurl, onClearHistory, onResetRequest, onOpenCurlModal }) {
   const [showCurlModal, setShowCurlModal] = useState(false);
   const [curlText, setCurlText] = useState('');
-  const [showClearDropdown, setShowClearDropdown] = useState(false);
   const [importSuccess, setImportSuccess] = useState(false);
 
   const handleImportSubmit = (e) => {
@@ -71,6 +71,7 @@ export default function Header({ onImportCurl, onClearHistory, onResetRequest, o
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {/* Import cURL Button */}
           <button 
+            type="button"
             className="btn btn-secondary" 
             onClick={() => onOpenCurlModal ? onOpenCurlModal() : setShowCurlModal(true)}
             title="Import request from cURL command"
@@ -79,59 +80,16 @@ export default function Header({ onImportCurl, onClearHistory, onResetRequest, o
             <span>Import cURL</span>
           </button>
 
-          {/* Clear Options Dropdown */}
-          <div style={{ position: 'relative' }}>
-            <button 
-              className="btn btn-secondary"
-              onClick={() => setShowClearDropdown(prev => !prev)}
-              title="Clear workspace or history options"
-            >
-              <Trash2 size={16} style={{ color: 'var(--text-secondary)' }} />
-              <span>Clear</span>
-              <ChevronDown size={14} style={{ opacity: 0.7 }} />
-            </button>
-
-            {showClearDropdown && (
-              <div 
-                className="card-panel"
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 'calc(100% + 6px)',
-                  zIndex: 50,
-                  width: '200px',
-                  padding: '0.5rem',
-                  boxShadow: 'var(--shadow-lg)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.25rem'
-                }}
-              >
-                <button
-                  className="btn btn-secondary"
-                  style={{ justifyContent: 'flex-start', border: 'none', textAlign: 'left', width: '100%' }}
-                  onClick={() => {
-                    setShowClearDropdown(false);
-                    if (onResetRequest) onResetRequest();
-                  }}
-                >
-                  <RotateCcw size={14} />
-                  <span>Reset Request</span>
-                </button>
-                <button
-                  className="btn btn-secondary"
-                  style={{ justifyContent: 'flex-start', border: 'none', textAlign: 'left', width: '100%', color: 'var(--status-4xx)' }}
-                  onClick={() => {
-                    setShowClearDropdown(false);
-                    if (onClearHistory) onClearHistory();
-                  }}
-                >
-                  <Trash2 size={14} />
-                  <span>Clear History</span>
-                </button>
-              </div>
-            )}
-          </div>
+          {/* New / Reset Request Button */}
+          <button 
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => onResetRequest && onResetRequest()}
+            title="Reset request editor to create a new blank request"
+          >
+            <Plus size={16} style={{ color: 'var(--accent-indigo)' }} />
+            <span>NEW</span>
+          </button>
         </div>
       </div>
 
