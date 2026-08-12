@@ -34,8 +34,31 @@ export function getHistory() {
   return safeGetItem(HISTORY_KEY);
 }
 
+function areKeyValuesEqual(arr1 = [], arr2 = []) {
+  const active1 = (arr1 || []).filter(item => item && item.enabled !== false && item.key && item.key.trim() !== '');
+  const active2 = (arr2 || []).filter(item => item && item.enabled !== false && item.key && item.key.trim() !== '');
+  if (active1.length !== active2.length) return false;
+  return active1.every((item1, idx) => {
+    const item2 = active2[idx];
+    return item1.key.trim() === item2.key.trim() && (item1.value || '') === (item2.value || '');
+  });
+}
+
+export function isSameRequest(req1, req2) {
+  if (!req1 || !req2) return false;
+  if ((req1.method || '').toUpperCase() !== (req2.method || '').toUpperCase()) return false;
+  if ((req1.url || '').trim() !== (req2.url || '').trim()) return false;
+  if ((req1.bodyType || 'none') !== (req2.bodyType || 'none')) return false;
+  if ((req1.body || '').trim() !== (req2.body || '').trim()) return false;
+
+  if (!areKeyValuesEqual(req1.headers, req2.headers)) return false;
+  if (!areKeyValuesEqual(req1.params, req2.params)) return false;
+
+  return true;
+}
+
 /**
- * Saves a request item to history (prepends to list, caps at MAX_HISTORY_ITEMS).
+ * Saves a request item to history (prepends to list, deduplicates, caps at MAX_HISTORY_ITEMS).
  * @param {Object} item 
  * @returns {Array} Updated history list
  */
@@ -48,7 +71,8 @@ export function saveHistory(item) {
     ...item
   };
 
-  const updated = [historyItem, ...history].slice(0, MAX_HISTORY_ITEMS);
+  const filteredHistory = history.filter(existing => !isSameRequest(existing, historyItem));
+  const updated = [historyItem, ...filteredHistory].slice(0, MAX_HISTORY_ITEMS);
   safeSetItem(HISTORY_KEY, updated);
   return updated;
 }
