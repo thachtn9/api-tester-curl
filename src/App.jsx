@@ -110,6 +110,20 @@ export default function App() {
   const handleSendRequest = async () => {
     if (!url || !url.trim()) return;
 
+    // Auto-format JSON body if valid
+    let finalBody = body;
+    if (bodyType === 'json' && body && body.trim()) {
+      try {
+        const parsed = JSON.parse(body);
+        finalBody = JSON.stringify(parsed, null, 2);
+        if (finalBody !== body) {
+          setBody(finalBody);
+        }
+      } catch {
+        // keep original if invalid
+      }
+    }
+
     setLoading(true);
     setResponse(null);
 
@@ -120,7 +134,7 @@ export default function App() {
       method,
       url: fullUrl,
       headers: activeHeaders,
-      body: bodyType !== 'none' ? body : ''
+      body: bodyType !== 'none' ? finalBody : ''
     };
 
     const res = await sendHttpRequest(requestPayload);
@@ -133,7 +147,7 @@ export default function App() {
       url: fullUrl,
       headers,
       params: queryParams,
-      body,
+      body: finalBody,
       bodyType,
       status: res.status,
       statusText: res.statusText,
@@ -143,7 +157,7 @@ export default function App() {
     const updatedHistory = saveHistory(historyItem);
     setHistoryList(updatedHistory);
 
-    // Auto-save/replace in collections
+    // Auto-save & replace in collections
     const updatedCollections = autoSaveToCollection(historyItem);
     setCollectionsList(updatedCollections);
   };
