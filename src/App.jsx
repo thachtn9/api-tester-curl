@@ -1,49 +1,227 @@
-import { useState } from 'react'
-import { Terminal, Send, CheckCircle2, ShieldAlert, Code2 } from 'lucide-react'
-import './App.css'
+import { useState } from 'react';
+import Header from './components/Header';
+import Sidebar from './components/Sidebar';
+import RequestBar from './components/RequestBar';
+import KeyValueEditor from './components/KeyValueEditor';
+import BodyEditor from './components/BodyEditor';
+import { parseCurl } from './utils/curlParser';
+import { getHistory, saveHistory, clearHistory, getCollections, saveCollection, deleteCollection } from './services/storageService';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [method, setMethod] = useState('GET');
+  const [url, setUrl] = useState('https://jsonplaceholder.typicode.com/todos/1');
+  const [headers, setHeaders] = useState([
+    { id: '1', key: 'Accept', value: 'application/json', enabled: true },
+    { id: '2', key: 'User-Agent', value: 'REST-API-Studio/1.0', enabled: true }
+  ]);
+  const [queryParams, setQueryParams] = useState([
+    { id: '1', key: 'limit', value: '10', enabled: false }
+  ]);
+  const [body, setBody] = useState('{\n  "title": "foo",\n  "body": "bar",\n  "userId": 1\n}');
+  const [bodyType, setBodyType] = useState('json');
+  const [activeTab, setActiveTab] = useState('params'); // 'params' | 'headers' | 'body'
+  const [loading, setLoading] = useState(false);
+
+  // Storage state
+  const [history, setHistoryList] = useState(() => getHistory());
+  const [collections, setCollectionsList] = useState(() => getCollections());
+
+  const handleImportCurl = (curlString) => {
+    try {
+      const parsed = parseCurl(curlString);
+      if (parsed.method) setMethod(parsed.method);
+      if (parsed.url) setUrl(parsed.url);
+      if (parsed.headers && parsed.headers.length > 0) {
+        setHeaders(parsed.headers.map((h, i) => ({ id: String(i + 1), ...h })));
+      }
+      if (parsed.body) {
+        setBody(parsed.body);
+        setBodyType('json');
+      }
+    } catch (err) {
+      console.error('Failed to parse cURL:', err);
+    }
+  };
+
+  const handleResetRequest = () => {
+    setMethod('GET');
+    setUrl('');
+    setHeaders([]);
+    setQueryParams([]);
+    setBody('');
+    setBodyType('json');
+  };
+
+  const handleClearHistory = () => {
+    const updated = clearHistory();
+    setHistoryList(updated);
+  };
+
+  const handleSendRequest = () => {
+    setLoading(true);
+    const newHistoryItem = {
+      method,
+      url,
+      headers,
+      params: queryParams,
+      body,
+      bodyType,
+      timestamp: new Date().toISOString()
+    };
+    
+    // Save to history list
+    const updatedHistory = saveHistory(newHistoryItem);
+    setHistoryList(updatedHistory);
+
+    setTimeout(() => {
+      setLoading(false);
+    }, 800);
+  };
+
+  const handleSaveToCollection = (reqItem) => {
+    const itemToSave = reqItem || {
+      name: url ? new URL(url).pathname : 'New Request',
+      method,
+      url,
+      headers,
+      params: queryParams,
+      body,
+      bodyType
+    };
+
+    const updated = saveCollection({
+      name: 'Default Collection',
+      requests: [itemToSave]
+    });
+    setCollectionsList(updated);
+  };
+
+  const handleSelectRequest = (req) => {
+    if (req.method) setMethod(req.method);
+    if (req.url) setUrl(req.url);
+    if (req.headers) setHeaders(req.headers);
+    if (req.params) setQueryParams(req.params);
+    if (req.body !== undefined) setBody(req.body);
+    if (req.bodyType) setBodyType(req.bodyType);
+  };
+
+  const handleDeleteHistoryItem = (id) => {
+    const filtered = history.filter(item => item.id !== id);
+    setHistoryList(filtered);
+    localStorage.setItem('api_tester_history', JSON.stringify(filtered));
+  };
+
+  const handleDeleteCollection = (id) => {
+    const updated = deleteCollection(id);
+    setCollectionsList(updated);
+  };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
-      <header className="card-panel" style={{ padding: '1.5rem', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <Terminal className="text-cyan" size={32} style={{ color: 'var(--accent-cyan)' }} />
-        <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: 'var(--text-primary)' }}>API Tester Application</h1>
-          <p className="text-secondary" style={{ fontSize: '0.875rem' }}>Design System & Scaffolding Test</p>
-        </div>
-      </header>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)', padding: '1rem' }}>
+      <Header 
+        onImportCurl={handleImportCurl}
+        onClearHistory={handleClearHistory}
+        onResetRequest={handleResetRequest}
+      />
 
-      <section className="card-panel" style={{ padding: '1.5rem', marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.125rem', marginBottom: '1rem' }}>Design Tokens & Components</h2>
-        
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-          <button className="btn btn-primary" onClick={() => setCount(c => c + 1)}>
-            <Send size={16} /> Primary Button ({count})
-          </button>
-          <button className="btn btn-secondary">
-            <Code2 size={16} /> Secondary Button
-          </button>
-          <button className="btn btn-cyan">
-            <Terminal size={16} /> Accent Cyan Button
-          </button>
-        </div>
+      <div style={{ display: 'flex', gap: '1rem', flex: 1, height: 'calc(100vh - 120px)' }}>
+        <Sidebar
+          history={history}
+          collections={collections}
+          onSelectRequest={handleSelectRequest}
+          onDeleteHistory={handleDeleteHistoryItem}
+          onDeleteCollection={handleDeleteCollection}
+          onSaveToCollection={handleSaveToCollection}
+          onClearHistory={handleClearHistory}
+        />
 
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-          <span className="badge badge-2xx"><CheckCircle2 size={12} /> 200 OK</span>
-          <span className="badge badge-3xx">304 Not Modified</span>
-          <span className="badge badge-4xx"><ShieldAlert size={12} /> 404 Not Found</span>
-          <span className="badge badge-5xx">500 Server Error</span>
-        </div>
+        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <RequestBar
+            method={method}
+            setMethod={setMethod}
+            url={url}
+            setUrl={setUrl}
+            onSend={handleSendRequest}
+            onSave={() => handleSaveToCollection(null)}
+            loading={loading}
+          />
 
-        <div style={{ display: 'flex', gap: '1rem', flexDirection: 'column' }}>
-          <input className="input" placeholder="Enter request URL..." defaultValue="https://api.example.com/v1/resource" />
-          <input className="input input-mono" placeholder="Monospace Input..." defaultValue='{"key": "value"}' />
-        </div>
-      </section>
+          <div className="card-panel" style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '1rem', overflow: 'hidden' }}>
+            {/* Request Details Tabs */}
+            <div style={{ display: 'flex', borderBottom: '1px solid var(--border-color)', marginBottom: '1rem', gap: '0.5rem' }}>
+              <button
+                className="btn"
+                style={{
+                  borderBottom: activeTab === 'params' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                  borderRadius: 0,
+                  color: activeTab === 'params' ? 'var(--text-primary)' : 'var(--text-secondary)'
+                }}
+                onClick={() => setActiveTab('params')}
+              >
+                Params ({queryParams.length})
+              </button>
+              <button
+                className="btn"
+                style={{
+                  borderBottom: activeTab === 'headers' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                  borderRadius: 0,
+                  color: activeTab === 'headers' ? 'var(--text-primary)' : 'var(--text-secondary)'
+                }}
+                onClick={() => setActiveTab('headers')}
+              >
+                Headers ({headers.length})
+              </button>
+              <button
+                className="btn"
+                style={{
+                  borderBottom: activeTab === 'body' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                  borderRadius: 0,
+                  color: activeTab === 'body' ? 'var(--accent-indigo)' : 'var(--text-secondary)'
+                }}
+                onClick={() => setActiveTab('body')}
+              >
+                Body ({bodyType.toUpperCase()})
+              </button>
+            </div>
+
+            {/* Tab Contents */}
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              {activeTab === 'params' && (
+                <KeyValueEditor
+                  items={queryParams}
+                  onChange={setQueryParams}
+                  title="URL Query Parameters"
+                  placeholderKey="Parameter"
+                  placeholderValue="Value"
+                  addButtonText="+ Add Parameter"
+                />
+              )}
+
+              {activeTab === 'headers' && (
+                <KeyValueEditor
+                  items={headers}
+                  onChange={setHeaders}
+                  title="HTTP Headers"
+                  placeholderKey="Header"
+                  placeholderValue="Value"
+                  addButtonText="+ Add Header"
+                />
+              )}
+
+              {activeTab === 'body' && (
+                <BodyEditor
+                  body={body}
+                  onChange={setBody}
+                  bodyType={bodyType}
+                  onBodyTypeChange={setBodyType}
+                />
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
