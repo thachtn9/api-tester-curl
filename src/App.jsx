@@ -13,7 +13,9 @@ import {
   clearHistory, 
   getCollections, 
   saveCollection, 
-  deleteCollection 
+  deleteCollection,
+  deleteCollectionRequest,
+  deleteDomainCollectionGroup
 } from './services/storageService';
 import { generateCurl } from './utils/curlGenerator';
 
@@ -153,6 +155,7 @@ export default function App() {
         reqName = url || 'New Request';
       }
       reqToSave = {
+        id: Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
         name: `${method} ${reqName}`,
         method,
         url,
@@ -161,10 +164,15 @@ export default function App() {
         body,
         bodyType
       };
+    } else if (!reqToSave.id) {
+      reqToSave = {
+        ...reqToSave,
+        id: Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7)
+      };
     }
 
     const updated = saveCollection({
-      name: 'My API Collection',
+      name: 'API Collection',
       requests: [reqToSave]
     });
     setCollectionsList(updated);
@@ -195,6 +203,18 @@ export default function App() {
   // Delete single collection by ID
   const handleDeleteCollection = (id) => {
     const updated = deleteCollection(id);
+    setCollectionsList(updated);
+  };
+
+  // Delete single request from collection
+  const handleDeleteCollectionRequest = (reqId) => {
+    const updated = deleteCollectionRequest(reqId);
+    setCollectionsList(updated);
+  };
+
+  // Delete entire domain group from collections
+  const handleDeleteDomainGroup = (domain) => {
+    const updated = deleteDomainCollectionGroup(domain);
     setCollectionsList(updated);
   };
 
@@ -230,6 +250,8 @@ export default function App() {
           onSelectRequest={handleSelectRequest}
           onDeleteHistory={handleDeleteHistoryItem}
           onDeleteCollection={handleDeleteCollection}
+          onDeleteCollectionRequest={handleDeleteCollectionRequest}
+          onDeleteDomainGroup={handleDeleteDomainGroup}
           onSaveToCollection={handleSaveToCollection}
           onClearHistory={handleClearHistory}
         />

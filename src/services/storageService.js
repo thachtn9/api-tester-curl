@@ -133,3 +133,48 @@ export function deleteCollection(id) {
   safeSetItem(COLLECTIONS_KEY, updated);
   return updated;
 }
+
+/**
+ * Deletes a single request from collections by request ID.
+ * @param {string} reqId 
+ * @returns {Array} Updated list of collections
+ */
+export function deleteCollectionRequest(reqId) {
+  const collections = getCollections();
+  const updated = collections.map(coll => {
+    if (!coll.requests || !Array.isArray(coll.requests)) return coll;
+    const filteredReqs = coll.requests.filter(r => (r.id || r.url) !== reqId);
+    return { ...coll, requests: filteredReqs };
+  }).filter(coll => (coll.requests ? coll.requests.length > 0 : coll.id !== reqId));
+
+  safeSetItem(COLLECTIONS_KEY, updated);
+  return updated;
+}
+
+/**
+ * Deletes all requests matching a domain from collections.
+ * @param {string} domain 
+ * @returns {Array} Updated list of collections
+ */
+export function deleteDomainCollectionGroup(domain) {
+  const extractDomain = (url) => {
+    if (!url || typeof url !== 'string' || !url.trim()) return 'Other';
+    try {
+      const rawUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : 'http://' + url.trim();
+      const parsed = new URL(rawUrl);
+      return parsed.host || parsed.hostname || 'Other';
+    } catch {
+      return 'Other';
+    }
+  };
+
+  const collections = getCollections();
+  const updated = collections.map(coll => {
+    if (!coll.requests || !Array.isArray(coll.requests)) return coll;
+    const filteredReqs = coll.requests.filter(r => extractDomain(r.url) !== domain);
+    return { ...coll, requests: filteredReqs };
+  }).filter(coll => (coll.requests ? coll.requests.length > 0 : false));
+
+  safeSetItem(COLLECTIONS_KEY, updated);
+  return updated;
+}

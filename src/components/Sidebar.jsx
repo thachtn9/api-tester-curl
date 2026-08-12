@@ -1,5 +1,16 @@
-import { useState } from 'react';
-import { History, Bookmark, Search, Trash2, FolderPlus, Clock, ChevronRight, ChevronDown, Plus, X } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { History, Bookmark, Search, Trash2, FolderPlus, Clock, ChevronRight, ChevronDown, Plus, X, Globe } from 'lucide-react';
+
+function extractDomain(url) {
+  if (!url || typeof url !== 'string' || !url.trim()) return 'Other';
+  try {
+    const rawUrl = /^https?:\/\//i.test(url.trim()) ? url.trim() : 'http://' + url.trim();
+    const parsed = new URL(rawUrl);
+    return parsed.host || parsed.hostname || 'Other';
+  } catch {
+    return 'Other';
+  }
+}
 
 /**
  * Sidebar component supporting History and Saved Collections tabs, search, item loading, deletion, and saving.
@@ -10,6 +21,8 @@ import { History, Bookmark, Search, Trash2, FolderPlus, Clock, ChevronRight, Che
  * @param {Function} props.onSelectRequest - Callback when clicking an item to load into editor
  * @param {Function} [props.onDeleteHistory] - Callback to delete a history item by ID
  * @param {Function} [props.onDeleteCollection] - Callback to delete a collection or item by ID
+ * @param {Function} [props.onDeleteCollectionRequest] - Callback to delete a single request from collection
+ * @param {Function} [props.onDeleteDomainGroup] - Callback to delete an entire domain group
  * @param {Function} [props.onSaveToCollection] - Callback to save a request item into a collection
  * @param {Function} [props.onClearHistory] - Callback to clear all history
  */
@@ -19,6 +32,8 @@ export default function Sidebar({
   onSelectRequest,
   onDeleteHistory,
   onDeleteCollection,
+  onDeleteCollectionRequest,
+  onDeleteDomainGroup,
   onSaveToCollection,
   onClearHistory
 }) {
@@ -65,26 +80,70 @@ export default function Sidebar({
     return urlMatch || methodMatch || nameMatch;
   });
 
-  // Filter collections based on search query
-  const filteredCollections = collections.map(coll => {
-    if (!searchQuery.trim()) return coll;
-    const query = searchQuery.toLowerCase();
-    const collNameMatch = coll.name && coll.name.toLowerCase().includes(query);
-    const matchingReqs = (coll.requests || []).filter(req => {
-      const urlMatch = req.url && req.url.toLowerCase().includes(query);
-      const methodMatch = req.method && req.method.toLowerCase().includes(query);
-      const nameMatch = req.name && req.name.toLowerCase().includes(query);
-      return urlMatch || methodMatch || nameMatch;
+  // Extract all collection requests and group by domain API
+  const allCollectionRequests = useMemo(() => {
+    const reqs = [];
+    (collections || []).forEach((coll, collIdx) => {
+      if (coll.requests && Array.isArray(coll.requests)) {
+        coll.requests.forEach((r, reqIdx) => {
+          reqs.push({
+            ...r,
+            id: r.id || `${coll.id || collIdx}_${reqIdx}`,
+            collectionId: coll.id
+          });
+        });
+      } else if (coll.url) {
+        reqs.push({
+          ...coll,
+          id: coll.id || `req_${collIdx}`
+        });
+      }
     });
-    
-    if (collNameMatch || matchingReqs.length > 0) {
-      return {
-        ...coll,
-        requests: collNameMatch ? coll.requests : matchingReqs
-      };
-    }
-    return null;
-  }).filter(Boolean);
+    return reqs;
+  }, [collections]);
+
+  // Group by Domain
+  const domainGroups = useMemo(() => {
+    const groupsMap = {};
+    allCollectionRequests.forEach((req) => {
+      const domain = extractDomain(req.url);
+      if (!groupsMap[domain]) {
+        groupsMap[domain] = [];
+      }
+      groupsMap[domain].push(req);
+    });
+
+    return Object.entries(groupsMap).map(([domain, requests]) => ({
+      domain,
+      requests
+    }));
+  }, [allCollectionRequests]);
+
+  // Filter domain groups based on search query
+  const filteredDomainGroups = useMemo(() => {
+    if (!searchQuery.trim()) return domainGroups;
+    const query = searchQuery.toLowerCase();
+
+    return domainGroups.map(group => {
+      const domainMatches = group.domain.toLowerCase().includes(query);
+      const matchingReqs = group.requests.filter(req => {
+        const urlMatch = req.url && req.url.toLowerCase().includes(query);
+        const methodMatch = req.method && req.method.toLowerCase().includes(query);
+        const nameMatch = req.name && req.name.toLowerCase().includes(query);
+        return urlMatch || methodMatch || nameMatch;
+      });
+
+      if (domainMatches) {
+        return group;
+      } else if (matchingReqs.length > 0) {
+        return {
+          ...group,
+          requests: matchingReqs
+        };
+      }
+      return null;
+    }).filter(Boolean);
+  }, [domainGroups, searchQuery]);
 
   return (
     <aside 
@@ -154,7 +213,7 @@ export default function Sidebar({
         >
           <Bookmark size={15} />
           <span>Collections</span>
-          {collections.length > 0 && (
+          {allCollectionRequests.length > 0 && (
             <span 
               style={{ 
                 fontSize: '0.7rem', 
@@ -164,7 +223,7 @@ export default function Sidebar({
                 color: 'var(--text-secondary)'
               }}
             >
-              {collections.length}
+              {allCollectionRequests.length}
             </span>
           )}
         </button>
@@ -177,7 +236,7 @@ export default function Sidebar({
           <input
             className="input"
             type="text"
-            placeholder={activeTab === 'history' ? "Filter history..." : "Filter collections..."}
+            placeholder={activeTab === 'history' ? "Filter history..." : "Filter collections by domain/URL..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ paddingLeft: '2.25rem', paddingRight: searchQuery ? '2rem' : '0.75rem', fontSize: '0.8rem' }}
@@ -281,23 +340,23 @@ export default function Sidebar({
             )}
           </div>
         ) : (
-          /* Collections Tab */
+          /* Collections Tab - Grouped by Domain API */
           <div>
-            {filteredCollections.length === 0 ? (
+            {filteredDomainGroups.length === 0 ? (
               <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                 <Bookmark size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.4 }} />
                 <p>{searchQuery ? "No collections matching search" : "No saved collections"}</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {filteredCollections.map((coll) => {
-                  const isExpanded = expandedCollections[coll.id] ?? true;
-                  const reqs = coll.requests || [];
+                {filteredDomainGroups.map((group) => {
+                  const isExpanded = expandedCollections[group.domain] ?? true;
+                  const reqs = group.requests || [];
                   return (
-                    <div key={coll.id} style={{ border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
-                      {/* Collection Header */}
+                    <div key={group.domain} style={{ border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
+                      {/* Domain Group Header */}
                       <div
-                        onClick={() => toggleCollection(coll.id)}
+                        onClick={() => toggleCollection(group.domain)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
@@ -307,20 +366,22 @@ export default function Sidebar({
                           cursor: 'pointer'
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
                           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                          <Bookmark size={14} style={{ color: 'var(--accent-indigo)' }} />
-                          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{coll.name}</span>
+                          <Globe size={14} style={{ color: 'var(--accent-cyan)' }} />
+                          <span className="font-mono" style={{ fontSize: '0.82rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {group.domain}
+                          </span>
                           <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>({reqs.length})</span>
                         </div>
 
-                        {onDeleteCollection && (
+                        {onDeleteDomainGroup && (
                           <button
                             className="btn-icon"
-                            title="Delete Collection"
+                            title="Delete Domain Group"
                             onClick={(e) => {
                               e.stopPropagation();
-                              onDeleteCollection(coll.id);
+                              onDeleteDomainGroup(group.domain);
                             }}
                             style={{ padding: '0.2rem', color: 'var(--status-4xx)' }}
                           >
@@ -329,12 +390,12 @@ export default function Sidebar({
                         )}
                       </div>
 
-                      {/* Collection Items */}
+                      {/* Domain Group Items */}
                       {isExpanded && (
                         <div style={{ padding: '0.25rem 0.25rem 0.25rem 0.75rem', backgroundColor: 'var(--bg-primary)' }}>
                           {reqs.length === 0 ? (
                             <div style={{ padding: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                              Collection is empty
+                              Domain group is empty
                             </div>
                           ) : (
                             reqs.map((req, idx) => (
@@ -353,14 +414,28 @@ export default function Sidebar({
                                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--panel-surface-hover)'}
                                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                               >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
-                                  <span className={`font-mono ${getMethodClass(req.method)}`} style={{ fontSize: '0.7rem', fontWeight: 700 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden', flex: 1 }}>
+                                  <span className={`font-mono ${getMethodClass(req.method)}`} style={{ fontSize: '0.7rem', fontWeight: 700, minWidth: '38px' }}>
                                     {req.method || 'GET'}
                                   </span>
                                   <span className="font-mono" style={{ fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {req.name || req.url}
                                   </span>
                                 </div>
+
+                                {onDeleteCollectionRequest && (
+                                  <button
+                                    className="btn-icon"
+                                    title="Delete Item"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onDeleteCollectionRequest(req.id);
+                                    }}
+                                    style={{ padding: '0.2rem', color: 'var(--status-4xx)' }}
+                                  >
+                                    <Trash2 size={12} />
+                                  </button>
+                                )}
                               </div>
                             ))
                           )}
