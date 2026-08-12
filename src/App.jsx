@@ -41,15 +41,10 @@ function buildFullUrl(baseUrl, params) {
 export default function App() {
   // Request configuration state
   const [method, setMethod] = useState('GET');
-  const [url, setUrl] = useState('https://jsonplaceholder.typicode.com/todos/1');
-  const [headers, setHeaders] = useState([
-    { id: '1', key: 'Accept', value: 'application/json', enabled: true },
-    { id: '2', key: 'User-Agent', value: 'REST-API-Studio/1.0', enabled: true }
-  ]);
-  const [queryParams, setQueryParams] = useState([
-    { id: '1', key: 'limit', value: '10', enabled: false }
-  ]);
-  const [body, setBody] = useState('{\n  "title": "foo",\n  "body": "bar",\n  "userId": 1\n}');
+  const [url, setUrl] = useState('');
+  const [headers, setHeaders] = useState([]);
+  const [queryParams, setQueryParams] = useState([]);
+  const [body, setBody] = useState('');
   const [bodyType, setBodyType] = useState('json');
   const [activeTab, setActiveTab] = useState('params'); // 'params' | 'headers' | 'body'
 
