@@ -1,0 +1,264 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  /* Color Palette - Dark Mode Default */
+  --bg-primary: #0B0F17;
+  --bg-secondary: #111726;
+  --panel-surface: #151D2A;
+  --panel-surface-hover: #1E293B;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-color-focus: rgba(99, 102, 241, 0.5);
+
+  /* Accents */
+  --accent-indigo: #6366F1;
+  --accent-cyan: #06B6D4;
+  --accent-indigo-hover: #4F46E5;
+  --accent-cyan-hover: #0891B2;
+  --accent-indigo-alpha: rgba(99, 102, 241, 0.15);
+  --accent-cyan-alpha: rgba(6, 182, 212, 0.15);
+
+  /* Text Colors */
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+
+  /* Status Colors */
+  --status-2xx: #10B981;
+  --status-2xx-bg: rgba(16, 185, 129, 0.15);
+  --status-3xx: #F59E0B;
+  --status-3xx-bg: rgba(245, 158, 11, 0.15);
+  --status-4xx: #EF4444;
+  --status-4xx-bg: rgba(239, 68, 68, 0.15);
+  --status-5xx: #EF4444;
+  --status-5xx-bg: rgba(239, 68, 68, 0.15);
+
+  /* HTTP Method Colors */
+  --method-get: #10B981;
+  --method-post: #F59E0B;
+  --method-put: #3B82F6;
+  --method-delete: #EF4444;
+  --method-patch: #8B5CF6;
+  --method-options: #6B7280;
+  --method-head: #EC4899;
+
+  /* Fonts */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Fira Code', monospace;
+
+  /* Layout & Spacing */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Custom Utility Classes */
+
+/* Card Panels */
+.card-panel {
+  background-color: var(--panel-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-panel:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background-color: var(--accent-indigo);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-indigo-hover);
+}
+
+.btn-secondary {
+  background-color: var(--panel-surface);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.btn-secondary:hover {
+  background-color: var(--panel-surface-hover);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.btn-cyan {
+  background-color: var(--accent-cyan);
+  color: #000000;
+}
+
+.btn-cyan:hover {
+  background-color: var(--accent-cyan-hover);
+}
+
+.btn-icon {
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+}
+
+.btn-icon:hover {
+  background-color: var(--panel-surface-hover);
+  color: var(--text-primary);
+}
+
+/* Inputs & Form Controls */
+.input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:focus {
+  border-color: var(--accent-indigo);
+  box-shadow: 0 0 0 2px var(--accent-indigo-alpha);
+}
+
+.input-mono {
+  font-family: var(--font-mono);
+}
+
+.select {
+  padding: 0.5rem 0.75rem;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.select:focus {
+  border-color: var(--accent-indigo);
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge-2xx {
+  background-color: var(--status-2xx-bg);
+  color: var(--status-2xx);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.badge-3xx {
+  background-color: var(--status-3xx-bg);
+  color: var(--status-3xx);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.badge-4xx,
+.badge-5xx {
+  background-color: var(--status-4xx-bg);
+  color: var(--status-4xx);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Method Badges */
+.method-get { color: var(--method-get); }
+.method-post { color: var(--method-post); }
+.method-put { color: var(--method-put); }
+.method-delete { color: var(--method-delete); }
+.method-patch { color: var(--method-patch); }
+
+/* Typography Helpers */
+.font-mono {
+  font-family: var(--font-mono);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
