@@ -142,6 +142,10 @@ export default function App() {
     };
     const updatedHistory = saveHistory(historyItem);
     setHistoryList(updatedHistory);
+
+    // Auto-save/replace in collections
+    const updatedCollections = autoSaveToCollection(historyItem);
+    setCollectionsList(updatedCollections);
   };
 
   // Import parsed cURL object
@@ -274,6 +278,7 @@ export default function App() {
       {/* Flat Top Navbar Header */}
       <Header 
         onImportCurl={handleImportCurl}
+        onCopyCurl={handleCopyCurl}
         onClearHistory={handleClearHistory}
         onResetRequest={handleResetRequest}
         onOpenCurlModal={() => setIsCurlModalOpen(true)}
@@ -328,8 +333,6 @@ export default function App() {
             headers={headers}
             body={body}
             onSend={handleSendRequest}
-            onSave={() => handleSaveToCollection(null)}
-            onCopyCurl={handleCopyCurl}
             loading={loading}
           />
 

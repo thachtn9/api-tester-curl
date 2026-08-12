@@ -178,3 +178,62 @@ export function deleteDomainCollectionGroup(domain) {
   safeSetItem(COLLECTIONS_KEY, updated);
   return updated;
 }
+
+/**
+ * Auto-saves or replaces a request in collections matching URL.
+ * Replaces existing collection request (including updated body, headers, params) or adds new.
+ * @param {Object} item - Request item object
+ * @returns {Array} Updated collections array
+ */
+export function autoSaveToCollection(item) {
+  if (!item || !item.url || !item.url.trim()) return getCollections();
+  const collections = getCollections();
+
+  const targetUrl = item.url.trim();
+  const targetMethod = (item.method || 'GET').toUpperCase();
+
+  let updated = false;
+
+  const newCollections = collections.map(coll => {
+    if (!coll.requests || !Array.isArray(coll.requests)) return coll;
+
+    let reqIndex = coll.requests.findIndex(r => r && r.url && r.url.trim() === targetUrl);
+    if (reqIndex >= 0) {
+      updated = true;
+      const updatedReqs = [...coll.requests];
+      updatedReqs[reqIndex] = {
+        ...updatedReqs[reqIndex],
+        method: targetMethod,
+        url: targetUrl,
+        headers: item.headers || [],
+        params: item.params || [],
+        body: item.body !== undefined ? item.body : '',
+        bodyType: item.bodyType || 'json',
+        timestamp: new Date().toISOString()
+      };
+      return { ...coll, requests: updatedReqs, updatedAt: new Date().toISOString() };
+    }
+    return coll;
+  });
+
+  if (!updated) {
+    const newItem = {
+      id: item.id || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
+      name: `${targetMethod} ${targetUrl}`,
+      method: targetMethod,
+      url: targetUrl,
+      headers: item.headers || [],
+      params: item.params || [],
+      body: item.body !== undefined ? item.body : '',
+      bodyType: item.bodyType || 'json',
+      timestamp: new Date().toISOString()
+    };
+    return saveCollection({
+      name: 'API Collection',
+      requests: [newItem]
+    });
+  }
+
+  safeSetItem(COLLECTIONS_KEY, newCollections);
+  return newCollections;
+}

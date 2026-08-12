@@ -1,19 +1,21 @@
 import { useState } from 'react';
-import { Globe, Terminal, Plus, X, Check, Code2 } from 'lucide-react';
+import { Globe, Terminal, Plus, X, Check, Code2, Copy } from 'lucide-react';
 
 /**
  * Header component for REST API Studio
  * 
  * @param {Object} props
  * @param {Function} [props.onImportCurl] - Callback receiving parsed cURL object or raw cURL string
+ * @param {Function} [props.onCopyCurl] - Callback to copy current request as cURL
  * @param {Function} [props.onClearHistory] - Callback to clear request history
  * @param {Function} [props.onResetRequest] - Callback to reset current request editor
  * @param {Function} [props.onOpenCurlModal] - Callback to open cURL import modal
  */
-export default function Header({ onImportCurl, onClearHistory, onResetRequest, onOpenCurlModal }) {
+export default function Header({ onImportCurl, onCopyCurl, onClearHistory, onResetRequest, onOpenCurlModal }) {
   const [showCurlModal, setShowCurlModal] = useState(false);
   const [curlText, setCurlText] = useState('');
   const [importSuccess, setImportSuccess] = useState(false);
+  const [copiedCurl, setCopiedCurl] = useState(false);
 
   const handleImportSubmit = (e) => {
     e.preventDefault();
@@ -29,6 +31,14 @@ export default function Header({ onImportCurl, onClearHistory, onResetRequest, o
       setShowCurlModal(false);
       setCurlText('');
     }, 600);
+  };
+
+  const handleCopyCurlClick = () => {
+    if (onCopyCurl) {
+      onCopyCurl();
+    }
+    setCopiedCurl(true);
+    setTimeout(() => setCopiedCurl(false), 2000);
   };
 
   return (
@@ -78,6 +88,21 @@ export default function Header({ onImportCurl, onClearHistory, onResetRequest, o
           >
             <Terminal size={16} style={{ color: 'var(--accent-cyan)' }} />
             <span>Import cURL</span>
+          </button>
+
+          {/* Copy cURL Button */}
+          <button 
+            type="button"
+            className="btn btn-secondary"
+            onClick={handleCopyCurlClick}
+            title="Copy current request as cURL command"
+          >
+            {copiedCurl ? (
+              <Check size={16} style={{ color: 'var(--status-2xx)' }} />
+            ) : (
+              <Copy size={16} style={{ color: 'var(--accent-cyan)' }} />
+            )}
+            <span>{copiedCurl ? 'Copied!' : 'Copy cURL'}</span>
           </button>
 
           {/* New / Reset Request Button */}
