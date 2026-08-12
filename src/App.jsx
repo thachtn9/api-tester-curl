@@ -64,6 +64,7 @@ export default function App() {
   // Storage state
   const [history, setHistoryList] = useState(() => getHistory());
   const [collections, setCollectionsList] = useState(() => getCollections());
+  const [activeRequestId, setActiveRequestId] = useState(null);
 
   // Modal control state
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
@@ -143,6 +144,7 @@ export default function App() {
 
     // Save executed request to history storage
     const historyItem = {
+      id: activeRequestId || undefined,
       method,
       url: fullUrl,
       headers,
@@ -165,6 +167,7 @@ export default function App() {
   // Import parsed cURL object
   const handleImportCurl = (parsed) => {
     if (!parsed) return;
+    setActiveRequestId(null);
     if (parsed.method) setMethod(parsed.method);
     if (parsed.url) setUrl(parsed.url);
     if (parsed.headers && parsed.headers.length > 0) {
@@ -185,6 +188,7 @@ export default function App() {
 
   // Reset current request form
   const handleResetRequest = () => {
+    setActiveRequestId(null);
     setMethod('GET');
     setUrl('');
     setHeaders([]);
@@ -211,7 +215,7 @@ export default function App() {
         reqName = url || 'New Request';
       }
       reqToSave = {
-        id: Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
+        id: activeRequestId || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
         name: `${method} ${reqName}`,
         method,
         url,
@@ -223,7 +227,7 @@ export default function App() {
     } else if (!reqToSave.id) {
       reqToSave = {
         ...reqToSave,
-        id: Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7)
+        id: activeRequestId || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7)
       };
     }
 
@@ -237,6 +241,7 @@ export default function App() {
   // Select request item from Sidebar (History or Collection)
   const handleSelectRequest = (req) => {
     if (!req) return;
+    setActiveRequestId(req.id || null);
     if (req.method) setMethod(req.method);
     if (req.url) setUrl(req.url);
     if (req.headers && Array.isArray(req.headers)) setHeaders(req.headers);

@@ -180,60 +180,85 @@ export function deleteDomainCollectionGroup(domain) {
 }
 
 /**
- * Auto-saves or replaces a request in collections matching URL.
- * Replaces existing collection request (including updated body, headers, params) or adds new.
+ * Auto-saves or replaces a request in collections matching ID or URL.
+ * Replaces ALL matching collection requests (including updated body, headers, params) or adds new.
  * @param {Object} item - Request item object
  * @returns {Array} Updated collections array
  */
 export function autoSaveToCollection(item) {
-  if (!item || !item.url || !item.url.trim()) return getCollections();
+  if (!item || (!item.url && !item.id)) return getCollections();
   const collections = getCollections();
 
-  const targetUrl = item.url.trim();
+  const targetId = item.id;
+  const targetUrl = item.url ? item.url.trim().toLowerCase() : '';
   const targetMethod = (item.method || 'GET').toUpperCase();
 
-  let updated = false;
+  let updatedCount = 0;
 
-  const newCollections = collections.map(coll => {
+  // Update matching requests in existing collections
+  const updatedCollections = collections.map(coll => {
     if (!coll.requests || !Array.isArray(coll.requests)) return coll;
 
-    let reqIndex = coll.requests.findIndex(r => r && r.url && r.url.trim() === targetUrl);
-    if (reqIndex >= 0) {
-      updated = true;
-      const updatedReqs = [...coll.requests];
-      updatedReqs[reqIndex] = {
-        ...updatedReqs[reqIndex],
-        method: targetMethod,
-        url: targetUrl,
-        headers: item.headers || [],
-        params: item.params || [],
-        body: item.body !== undefined ? item.body : '',
-        bodyType: item.bodyType || 'json',
-        timestamp: new Date().toISOString()
-      };
+    let hasMatch = false;
+    const updatedReqs = coll.requests.map(r => {
+      const isIdMatch = Boolean(targetId && r.id === targetId);
+      const isUrlMatch = Boolean(targetUrl && r.url && r.url.trim().toLowerCase() === targetUrl && (r.method || 'GET').toUpperCase() === targetMethod);
+
+      if (isIdMatch || isUrlMatch) {
+        hasMatch = true;
+        updatedCount++;
+        return {
+          ...r,
+          id: r.id || targetId || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
+          method: targetMethod,
+          url: item.url ? item.url.trim() : r.url,
+          headers: item.headers || [],
+          params: item.params || [],
+          body: item.body !== undefined ? item.body : '',
+          bodyType: item.bodyType || 'json',
+          timestamp: new Date().toISOString()
+        };
+      }
+      return r;
+    });
+
+    if (hasMatch) {
       return { ...coll, requests: updatedReqs, updatedAt: new Date().toISOString() };
     }
     return coll;
   });
 
-  if (!updated) {
-    const newItem = {
-      id: item.id || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
-      name: `${targetMethod} ${targetUrl}`,
-      method: targetMethod,
-      url: targetUrl,
-      headers: item.headers || [],
-      params: item.params || [],
-      body: item.body !== undefined ? item.body : '',
-      bodyType: item.bodyType || 'json',
-      timestamp: new Date().toISOString()
-    };
-    return saveCollection({
-      name: 'API Collection',
-      requests: [newItem]
-    });
+  if (updatedCount > 0) {
+    safeSetItem(COLLECTIONS_KEY, updatedCollections);
+    return updatedCollections;
   }
 
-  safeSetItem(COLLECTIONS_KEY, newCollections);
-  return newCollections;
+  // If not found in any existing collection, add to default collection
+  const newItem = {
+    id: targetId || Date.now().toString() + '_' + Math.random().toString(36).substring(2, 7),
+    name: `${targetMethod} ${item.url ? item.url.trim() : 'New Request'}`,
+    method: targetMethod,
+    url: item.url ? item.url.trim() : '',
+    headers: item.headers || [],
+    params: item.params || [],
+    body: item.body !== undefined ? item.body : '',
+    bodyType: item.bodyType || 'json',
+    timestamp: new Date().toISOString()
+  };
+
+  // If there's an existing collection, add to the first collection
+  if (collections.length > 0) {
+    const firstColl = collections[0];
+    const newReqs = [newItem, ...(firstColl.requests || [])];
+    const newColls = [...collections];
+    newColls[0] = { ...firstColl, requests: newReqs, updatedAt: new Date().toISOString() };
+    safeSetItem(COLLECTIONS_KEY, newColls);
+    return newColls;
+  }
+
+  // Otherwise create a new default collection
+  return saveCollection({
+    name: 'API Collection',
+    requests: [newItem]
+  });
 }
