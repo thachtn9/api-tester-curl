@@ -4,7 +4,6 @@ import Sidebar from './components/Sidebar';
 import RequestBar from './components/RequestBar';
 import KeyValueEditor from './components/KeyValueEditor';
 import BodyEditor from './components/BodyEditor';
-import AuthEditor from './components/AuthEditor';
 import ResponseViewer from './components/ResponseViewer';
 import CurlModal from './components/CurlModal';
 import { sendHttpRequest } from './services/apiService';
@@ -72,11 +71,9 @@ export default function App() {
   const [queryParams, setQueryParams] = useState([]);
   const [body, setBody] = useState('');
   const [bodyType, setBodyType] = useState('json');
-  const [activeTab, setActiveTab] = useState('params'); // 'params' | 'headers' | 'body' | 'auth'
+  const [activeTab, setActiveTab] = useState('params'); // 'params' | 'headers' | 'body'
 
   // Auth state
-  const [authMode, setAuthMode] = useState('inherit'); // 'inherit' | 'custom' | 'none'
-  const [customToken, setCustomToken] = useState('');
   const [collectionTokens, setCollectionTokens] = useState(() => getAllCollectionTokens());
 
   // Response & Async execution state
@@ -199,18 +196,23 @@ export default function App() {
 
     const fullUrl = buildFullUrl(url.trim(), queryParams);
     const activeDomain = extractDomainFromUrl(url);
+    const domainToken = getCollectionToken(activeDomain);
 
     let activeHeaders = headers.filter(h => h && h.enabled !== false && h.key && h.key.trim() !== '');
-    activeHeaders = activeHeaders.filter(h => h.key.trim().toLowerCase() !== 'authorization');
 
-    if (authMode === 'inherit') {
-      const domainToken = getCollectionToken(activeDomain);
-      if (domainToken) {
+    const authIndex = activeHeaders.findIndex(h => h.key.trim().toLowerCase() === 'authorization');
+
+    if (authIndex >= 0) {
+      const userVal = (activeHeaders[authIndex].value || '').trim();
+      if (userVal) {
+        const formatted = userVal.startsWith('Bearer ') ? userVal : `Bearer ${userVal}`;
+        activeHeaders[authIndex] = { ...activeHeaders[authIndex], value: formatted };
+      } else if (domainToken) {
         const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
-        activeHeaders.push({ key: 'Authorization', value: formatted, enabled: true });
+        activeHeaders[authIndex] = { ...activeHeaders[authIndex], value: formatted };
       }
-    } else if (authMode === 'custom' && customToken && customToken.trim()) {
-      const formatted = customToken.trim().startsWith('Bearer ') ? customToken.trim() : `Bearer ${customToken.trim()}`;
+    } else if (domainToken) {
+      const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
       activeHeaders.push({ key: 'Authorization', value: formatted, enabled: true });
     }
 
@@ -470,20 +472,6 @@ export default function App() {
             >
               Body ({bodyType.toUpperCase()})
             </button>
-            <button
-              type="button"
-              className="btn"
-              style={{
-                borderBottom: activeTab === 'auth' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
-                borderRadius: 0,
-                backgroundColor: activeTab === 'auth' ? 'var(--accent-indigo-alpha)' : 'transparent',
-                color: activeTab === 'auth' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
-                fontWeight: activeTab === 'auth' ? 600 : 400
-              }}
-              onClick={() => setActiveTab('auth')}
-            >
-              Auth ({authMode === 'inherit' ? 'Collection Key' : authMode === 'custom' ? 'Custom' : 'None'})
-            </button>
           </div>
 
           {/* Tab Contents Container */}
@@ -507,6 +495,7 @@ export default function App() {
                 placeholderKey="Header"
                 placeholderValue="Value"
                 addButtonText="+ Add Header"
+                collectionToken={getCollectionToken(extractDomainFromUrl(url))}
               />
             )}
 
@@ -516,17 +505,6 @@ export default function App() {
                 onChange={setBody}
                 bodyType={bodyType}
                 onBodyTypeChange={setBodyType}
-              />
-            )}
-
-            {activeTab === 'auth' && (
-              <AuthEditor
-                authMode={authMode}
-                customToken={customToken}
-                activeDomain={extractDomainFromUrl(url)}
-                collectionToken={getCollectionToken(extractDomainFromUrl(url))}
-                onAuthModeChange={setAuthMode}
-                onCustomTokenChange={setCustomToken}
               />
             )}
           </div>
