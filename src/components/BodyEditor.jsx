@@ -58,20 +58,7 @@ export default function BodyEditor({
     }
   };
 
-  const handlePaste = (e) => {
-    if (bodyType !== 'json') return;
-    const pastedText = e.clipboardData?.getData('text');
-    if (!pastedText || !pastedText.trim()) return;
 
-    try {
-      const parsed = JSON.parse(pastedText);
-      const formatted = JSON.stringify(parsed, null, 2);
-      e.preventDefault();
-      if (onChange) onChange(formatted);
-    } catch {
-      // Standard paste if not valid JSON
-    }
-  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -232,7 +219,6 @@ export default function BodyEditor({
             value={body}
             onChange={(e) => onChange && onChange(e.target.value)}
             onBlur={handleBlur}
-            onPaste={handlePaste}
             placeholder={
               bodyType === 'json' 
                 ? '{\n  "name": "Jane Doe",\n  "email": "jane@example.com"\n}'
