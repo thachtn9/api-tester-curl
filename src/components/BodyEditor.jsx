@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { Sparkles, CheckCircle2, AlertCircle, Code2, FileText, Ban } from 'lucide-react';
+import { highlightJson } from '../utils/jsonHighlighter';
 
 /**
  * BodyEditor component for editing HTTP request payloads with JSON formatting and validation.
@@ -17,6 +18,15 @@ export default function BodyEditor({
   onBodyTypeChange
 }) {
   const [formatError, setFormatError] = useState(null);
+  const textareaRef = useRef(null);
+  const backdropRef = useRef(null);
+
+  const handleScroll = () => {
+    if (textareaRef.current && backdropRef.current) {
+      backdropRef.current.scrollTop = textareaRef.current.scrollTop;
+      backdropRef.current.scrollLeft = textareaRef.current.scrollLeft;
+    }
+  };
 
   // Validate JSON string
   const jsonValidation = useMemo(() => {
@@ -212,13 +222,45 @@ export default function BodyEditor({
           <p>This request does not include a body payload.</p>
         </div>
       ) : (
-        <div style={{ position: 'relative' }}>
+        <div style={{ position: 'relative', width: '100%', minHeight: '220px' }}>
+          {/* Highlighted Syntax Backdrop */}
+          {bodyType === 'json' && body.trim() && jsonValidation.isValid && (
+            <pre
+              ref={backdropRef}
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                margin: 0,
+                padding: '0.5rem 0.75rem',
+                fontFamily: "'Fira Code', monospace",
+                fontSize: '0.85rem',
+                lineHeight: '1.45',
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                overflow: 'hidden',
+                pointerEvents: 'none',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid transparent',
+                boxSizing: 'border-box'
+              }}
+            >
+              <code dangerouslySetInnerHTML={{ __html: highlightJson(body) }} />
+            </pre>
+          )}
+
+          {/* Interactive Textarea Foreground */}
           <textarea
+            ref={textareaRef}
             className="input input-mono"
             rows={10}
             value={body}
             onChange={(e) => onChange && onChange(e.target.value)}
             onBlur={handleBlur}
+            onScroll={handleScroll}
             placeholder={
               bodyType === 'json' 
                 ? '{\n  "name": "Jane Doe",\n  "email": "jane@example.com"\n}'
@@ -226,10 +268,18 @@ export default function BodyEditor({
             }
             style={{
               width: '100%',
+              height: '100%',
+              minHeight: '220px',
               lineHeight: '1.45',
               fontSize: '0.85rem',
+              fontFamily: "'Fira Code', monospace",
               resize: 'vertical',
-              borderColor: (bodyType === 'json' && body.trim() && !jsonValidation.isValid) ? 'var(--status-4xx)' : undefined
+              backgroundColor: (bodyType === 'json' && body.trim() && jsonValidation.isValid) ? 'transparent' : 'var(--bg-primary)',
+              color: (bodyType === 'json' && body.trim() && jsonValidation.isValid) ? 'transparent' : 'var(--text-primary)',
+              caretColor: 'var(--text-primary)',
+              borderColor: (bodyType === 'json' && body.trim() && !jsonValidation.isValid) ? 'var(--status-4xx)' : undefined,
+              position: 'relative',
+              zIndex: 1
             }}
           />
         </div>
