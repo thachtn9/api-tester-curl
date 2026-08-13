@@ -44,7 +44,7 @@ export default function RequestBar({
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'nowrap' }}>
         
         {/* Method Selector */}
-        <div style={{ minWidth: '110px' }}>
+        <div style={{ minWidth: '125px' }}>
           <select
             className="select font-mono"
             value={method}
@@ -54,7 +54,8 @@ export default function RequestBar({
               fontWeight: 700,
               color: getMethodColor(method),
               backgroundColor: 'var(--bg-primary)',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              paddingRight: '1.75rem'
             }}
           >
             {HTTP_METHODS.map((m) => (
