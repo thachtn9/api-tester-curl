@@ -222,7 +222,17 @@ export default function BodyEditor({
           <p>This request does not include a body payload.</p>
         </div>
       ) : (
-        <div style={{ position: 'relative', width: '100%', minHeight: '220px' }}>
+        <div 
+          style={{ 
+            position: 'relative', 
+            width: '100%', 
+            minHeight: '220px',
+            backgroundColor: 'var(--bg-primary)',
+            borderRadius: 'var(--radius-md)',
+            border: (bodyType === 'json' && body.trim() && !jsonValidation.isValid) ? '1px solid var(--status-4xx)' : '1px solid var(--border-color)',
+            overflow: 'hidden'
+          }}
+        >
           {/* Highlighted Syntax Backdrop */}
           {bodyType === 'json' && body.trim() && jsonValidation.isValid && (
             <pre
@@ -235,16 +245,14 @@ export default function BodyEditor({
                 right: 0,
                 bottom: 0,
                 margin: 0,
-                padding: '0.5rem 0.75rem',
+                padding: '0.75rem 1rem',
                 fontFamily: "'Fira Code', monospace",
                 fontSize: '0.85rem',
-                lineHeight: '1.45',
+                lineHeight: '1.5',
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 overflow: 'hidden',
                 pointerEvents: 'none',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid transparent',
                 boxSizing: 'border-box'
               }}
             >
@@ -255,7 +263,7 @@ export default function BodyEditor({
           {/* Interactive Textarea Foreground */}
           <textarea
             ref={textareaRef}
-            className="input input-mono"
+            className="input-mono"
             rows={10}
             value={body}
             onChange={(e) => onChange && onChange(e.target.value)}
@@ -270,16 +278,21 @@ export default function BodyEditor({
               width: '100%',
               height: '100%',
               minHeight: '220px',
-              lineHeight: '1.45',
+              margin: 0,
+              padding: '0.75rem 1rem',
+              lineHeight: '1.5',
               fontSize: '0.85rem',
               fontFamily: "'Fira Code', monospace",
               resize: 'vertical',
-              backgroundColor: (bodyType === 'json' && body.trim() && jsonValidation.isValid) ? 'transparent' : 'var(--bg-primary)',
+              backgroundColor: 'transparent',
               color: (bodyType === 'json' && body.trim() && jsonValidation.isValid) ? 'transparent' : 'var(--text-primary)',
               caretColor: 'var(--text-primary)',
-              borderColor: (bodyType === 'json' && body.trim() && !jsonValidation.isValid) ? 'var(--status-4xx)' : undefined,
+              border: 'none',
+              outline: 'none',
               position: 'relative',
-              zIndex: 1
+              zIndex: 1,
+              boxSizing: 'border-box',
+              display: 'block'
             }}
           />
         </div>
