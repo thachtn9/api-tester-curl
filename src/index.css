@@ -285,3 +285,27 @@ body {
 .text-secondary {
   color: var(--text-secondary);
 }
+
+/* JSON Syntax Highlighting Colors */
+.json-key {
+  color: var(--accent-cyan);
+  font-weight: 500;
+}
+
+.json-string {
+  color: var(--status-2xx);
+}
+
+.json-number {
+  color: var(--status-3xx);
+}
+
+.json-boolean,
+.json-null {
+  color: #A855F7;
+  font-weight: 500;
+}
+
+.json-punctuation {
+  color: var(--text-secondary);
+}
