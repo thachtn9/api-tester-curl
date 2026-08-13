@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Globe, Terminal, Plus, X, Check, Code2, Copy } from 'lucide-react';
+import { Globe, Terminal, Plus, X, Check, Code2, Copy, Download, Upload } from 'lucide-react';
 
 /**
  * Header component for REST API Studio
@@ -10,12 +10,37 @@ import { Globe, Terminal, Plus, X, Check, Code2, Copy } from 'lucide-react';
  * @param {Function} [props.onClearHistory] - Callback to clear request history
  * @param {Function} [props.onResetRequest] - Callback to reset current request editor
  * @param {Function} [props.onOpenCurlModal] - Callback to open cURL import modal
+ * @param {Function} [props.onExportBackup] - Callback to trigger backup export JSON
+ * @param {Function} [props.onImportBackup] - Callback receiving parsed backup object
  */
-export default function Header({ onImportCurl, onCopyCurl, onResetRequest, onOpenCurlModal }) {
+export default function Header({ 
+  onImportCurl, 
+  onCopyCurl, 
+  onResetRequest, 
+  onOpenCurlModal,
+  onExportBackup,
+  onImportBackup
+}) {
   const [showCurlModal, setShowCurlModal] = useState(false);
   const [curlText, setCurlText] = useState('');
   const [importSuccess, setImportSuccess] = useState(false);
   const [copiedCurl, setCopiedCurl] = useState(false);
+
+  const handleFileImport = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target.result);
+        if (onImportBackup) onImportBackup(parsed);
+      } catch {
+        alert('Invalid backup JSON file.');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
 
   const handleImportSubmit = (e) => {
     e.preventDefault();
@@ -79,6 +104,36 @@ export default function Header({ onImportCurl, onCopyCurl, onResetRequest, onOpe
 
         {/* Header Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {onExportBackup && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onExportBackup}
+              style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem' }}
+              title="Export all collections, responses, and tokens to local JSON file"
+            >
+              <Download size={14} />
+              <span>Export Backup</span>
+            </button>
+          )}
+
+          {onImportBackup && (
+            <label
+              className="btn btn-secondary"
+              style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem', cursor: 'pointer' }}
+              title="Import backup JSON file"
+            >
+              <Upload size={14} />
+              <span>Import Backup</span>
+              <input
+                type="file"
+                accept=".json"
+                style={{ display: 'none' }}
+                onChange={handleFileImport}
+              />
+            </label>
+          )}
+
           {/* Import cURL Button */}
           <button 
             type="button"
