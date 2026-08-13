@@ -249,11 +249,15 @@ export default function BodyEditor({
                 fontFamily: "'Fira Code', monospace",
                 fontSize: '0.85rem',
                 lineHeight: '1.5',
+                letterSpacing: '0px',
+                tabSize: 2,
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 overflow: 'hidden',
                 pointerEvents: 'none',
-                boxSizing: 'border-box'
+                boxSizing: 'border-box',
+                border: '1px solid transparent',
+                WebkitTextSizeAdjust: '100%'
               }}
             >
               <code dangerouslySetInnerHTML={{ __html: highlightJson(body) }} />
@@ -263,12 +267,15 @@ export default function BodyEditor({
           {/* Interactive Textarea Foreground */}
           <textarea
             ref={textareaRef}
-            className="input-mono"
             rows={10}
             value={body}
             onChange={(e) => onChange && onChange(e.target.value)}
             onBlur={handleBlur}
             onScroll={handleScroll}
+            spellCheck={false}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
             placeholder={
               bodyType === 'json' 
                 ? '{\n  "name": "Jane Doe",\n  "email": "jane@example.com"\n}'
@@ -280,9 +287,13 @@ export default function BodyEditor({
               minHeight: '220px',
               margin: 0,
               padding: '0.75rem 1rem',
-              lineHeight: '1.5',
-              fontSize: '0.85rem',
               fontFamily: "'Fira Code', monospace",
+              fontSize: '0.85rem',
+              lineHeight: '1.5',
+              letterSpacing: '0px',
+              tabSize: 2,
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
               resize: 'vertical',
               backgroundColor: 'transparent',
               color: (bodyType === 'json' && body.trim() && jsonValidation.isValid) ? 'transparent' : 'var(--text-primary)',
@@ -292,7 +303,8 @@ export default function BodyEditor({
               position: 'relative',
               zIndex: 1,
               boxSizing: 'border-box',
-              display: 'block'
+              display: 'block',
+              WebkitTextSizeAdjust: '100%'
             }}
           />
         </div>
