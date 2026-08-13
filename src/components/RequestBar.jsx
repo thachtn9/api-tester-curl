@@ -57,7 +57,7 @@ export default function RequestBar({
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'nowrap' }}>
         
         {/* Custom Method Selector */}
-        <div ref={dropdownRef} style={{ position: 'relative', minWidth: '115px' }}>
+        <div ref={dropdownRef} style={{ position: 'relative', minWidth: '80px' }}>
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
@@ -66,8 +66,8 @@ export default function RequestBar({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '0.5rem',
-              padding: '0.55rem 0.75rem',
+              gap: '0.35rem',
+              padding: '0.55rem 0.5rem',
               backgroundColor: 'var(--bg-primary)',
               border: isOpen ? '1px solid var(--accent-indigo)' : '1px solid var(--border-color)',
               borderRadius: 'var(--radius-md)',
@@ -75,7 +75,7 @@ export default function RequestBar({
               fontWeight: 700,
               cursor: 'pointer',
               fontFamily: 'var(--font-mono)',
-              fontSize: '0.85rem',
+              fontSize: '0.825rem',
               outline: 'none',
               transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
               boxShadow: isOpen ? '0 0 0 2px var(--accent-indigo-alpha)' : 'none'
