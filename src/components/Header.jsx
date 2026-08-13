@@ -83,16 +83,16 @@ export default function Header({
         </div>
 
         {/* Header Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           {/* Import cURL Button */}
           <button 
             type="button"
             className="btn btn-secondary" 
             onClick={() => onOpenCurlModal ? onOpenCurlModal() : setShowCurlModal(true)}
             title="Import request from cURL command"
-            style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', gap: '0.35rem' }}
+            style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem', gap: '0.4rem' }}
           >
-            <Terminal size={14} style={{ color: 'var(--accent-cyan)' }} />
+            <Terminal size={15} style={{ color: 'var(--accent-cyan)' }} />
             <span>Import cURL</span>
           </button>
 
@@ -102,12 +102,12 @@ export default function Header({
             className="btn btn-secondary"
             onClick={handleCopyCurlClick}
             title="Copy current request as cURL command"
-            style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', gap: '0.35rem' }}
+            style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem', gap: '0.4rem' }}
           >
             {copiedCurl ? (
-              <Check size={14} style={{ color: 'var(--status-2xx)' }} />
+              <Check size={15} style={{ color: 'var(--status-2xx)' }} />
             ) : (
-              <Copy size={14} style={{ color: 'var(--accent-cyan)' }} />
+              <Copy size={15} style={{ color: 'var(--accent-cyan)' }} />
             )}
             <span>{copiedCurl ? 'Copied!' : 'Copy cURL'}</span>
           </button>
@@ -118,9 +118,9 @@ export default function Header({
             className="btn btn-secondary"
             onClick={() => onResetRequest && onResetRequest()}
             title="Reset request editor to create a new blank request"
-            style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', gap: '0.35rem' }}
+            style={{ fontSize: '0.78rem', padding: '0.35rem 0.65rem', gap: '0.4rem' }}
           >
-            <Plus size={14} style={{ color: 'var(--accent-indigo)' }} />
+            <Plus size={15} style={{ color: 'var(--accent-indigo)' }} />
             <span>NEW</span>
           </button>
         </div>
