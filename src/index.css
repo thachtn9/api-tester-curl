@@ -217,6 +217,11 @@ body {
   font-family: var(--font-mono);
 }
 
+.json-editor-textarea::selection {
+  background-color: rgba(99, 102, 241, 0.35);
+  color: transparent;
+}
+
 .select {
   padding: 0.5rem 0.75rem;
   background-color: var(--bg-primary);

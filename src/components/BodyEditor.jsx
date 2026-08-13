@@ -267,6 +267,7 @@ export default function BodyEditor({
           {/* Interactive Textarea Foreground */}
           <textarea
             ref={textareaRef}
+            className="json-editor-textarea"
             rows={10}
             value={body}
             onChange={(e) => onChange && onChange(e.target.value)}
