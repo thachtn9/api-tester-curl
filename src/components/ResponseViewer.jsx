@@ -9,9 +9,11 @@ import {
   HardDrive, 
   Loader2, 
   Send, 
-  WifiOff 
+  WifiOff,
+  Key
 } from 'lucide-react';
 import { highlightJson } from '../utils/jsonHighlighter';
+import { extractJwtToken } from '../utils/tokenExtractor';
 
 /**
  * ResponseViewer Component
@@ -23,9 +25,19 @@ import { highlightJson } from '../utils/jsonHighlighter';
  * @param {Object|null} props.response - Response object from apiService
  * @param {boolean} props.loading - Indicates active request execution
  */
-export default function ResponseViewer({ response, loading }) {
+export default function ResponseViewer({ response, loading, onSaveToken }) {
   const [activeTab, setActiveTab] = useState('json'); // 'json' | 'raw' | 'headers'
   const [copied, setCopied] = useState(false);
+  const [tokenSaved, setTokenSaved] = useState(false);
+
+  const detectedToken = response ? extractJwtToken(response.data) : null;
+
+  const handleSaveDetectedToken = () => {
+    if (!detectedToken || !onSaveToken) return;
+    onSaveToken(detectedToken);
+    setTokenSaved(true);
+    setTimeout(() => setTokenSaved(false), 2500);
+  };
 
   // Helper to determine badge CSS class for HTTP status code
   const getStatusBadgeClass = (status) => {
@@ -180,6 +192,26 @@ export default function ResponseViewer({ response, loading }) {
             >
               ⚡ via Proxy
             </span>
+          )}
+
+          {detectedToken && (
+            <button
+              type="button"
+              className="btn"
+              onClick={handleSaveDetectedToken}
+              style={{
+                fontSize: '0.75rem',
+                padding: '0.25rem 0.6rem',
+                backgroundColor: tokenSaved ? 'var(--status-2xx-bg)' : 'rgba(168, 85, 247, 0.15)',
+                color: tokenSaved ? 'var(--status-2xx)' : '#A855F7',
+                border: tokenSaved ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(168, 85, 247, 0.4)',
+                fontWeight: 600
+              }}
+              title="JWT Token detected in response! Click to save as Collection Key."
+            >
+              <Key size={13} />
+              <span>{tokenSaved ? '🔑 Key Saved to Collection!' : '🔑 Token Detected'}</span>
+            </button>
           )}
         </div>
 
