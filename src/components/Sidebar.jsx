@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Bookmark, Search, Trash2, ChevronRight, ChevronDown, X, Globe, Key, ShieldCheck } from 'lucide-react';
+import { Bookmark, Search, Trash2, ChevronRight, ChevronDown, X, Globe, Key, ShieldCheck, Check } from 'lucide-react';
 
 function extractDomain(url) {
   if (!url || typeof url !== 'string' || !url.trim()) return 'Other';
