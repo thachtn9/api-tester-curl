@@ -98,7 +98,7 @@ function SuggestInput({
         style={{
           ...style,
           width: '100%',
-          paddingRight: endAdornment ? '120px' : style.paddingRight || '0.75rem'
+          paddingRight: endAdornment ? '36px' : style.paddingRight || '0.75rem'
         }}
       />
 
@@ -257,21 +257,18 @@ export default function KeyValueEditor({
                 className="badge"
                 style={{
                   fontSize: '0.7rem',
-                  fontWeight: 600,
-                  padding: '0.2rem 0.5rem',
-                  backgroundColor: 'rgba(6, 182, 212, 0.12)',
+                  padding: '0.2rem 0.35rem',
+                  backgroundColor: 'rgba(6, 182, 212, 0.15)',
                   color: 'var(--accent-cyan)',
-                  border: '1px solid rgba(6, 182, 212, 0.25)',
+                  border: '1px solid rgba(6, 182, 212, 0.3)',
                   borderRadius: 'var(--radius-sm)',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.25rem',
-                  whiteSpace: 'nowrap'
+                  justifyContent: 'center'
                 }}
                 title={`Default Collection Key active:\n${collectionToken}`}
               >
-                <Key size={11} style={{ color: 'var(--accent-cyan)' }} />
-                <span>Collection Key</span>
+                <Key size={12} style={{ color: 'var(--accent-cyan)' }} />
               </span>
             ) : null;
 
