@@ -262,3 +262,38 @@ export function autoSaveToCollection(item) {
     requests: [newItem]
   });
 }
+
+const COLLECTION_TOKENS_KEY = 'api_tester_collection_tokens';
+
+export function getAllCollectionTokens() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(COLLECTION_TOKENS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getCollectionToken(domain) {
+  if (!domain) return '';
+  const tokens = getAllCollectionTokens();
+  return tokens[domain] || '';
+}
+
+export function setCollectionToken(domain, token) {
+  if (!domain) return getAllCollectionTokens();
+  const tokens = getAllCollectionTokens();
+  if (!token || !token.trim()) {
+    delete tokens[domain];
+  } else {
+    tokens[domain] = token.trim();
+  }
+  safeSetItem(COLLECTION_TOKENS_KEY, tokens);
+  return tokens;
+}
+
+export function removeCollectionToken(domain) {
+  return setCollectionToken(domain, '');
+}
+
