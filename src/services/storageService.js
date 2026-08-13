@@ -216,6 +216,7 @@ export function autoSaveToCollection(item) {
           params: item.params || [],
           body: item.body !== undefined ? item.body : '',
           bodyType: item.bodyType || 'json',
+          lastResponse: item.lastResponse || r.lastResponse || null,
           timestamp: new Date().toISOString()
         };
       }
@@ -243,6 +244,7 @@ export function autoSaveToCollection(item) {
     params: item.params || [],
     body: item.body !== undefined ? item.body : '',
     bodyType: item.bodyType || 'json',
+    lastResponse: item.lastResponse || null,
     timestamp: new Date().toISOString()
   };
 
@@ -296,4 +298,37 @@ export function setCollectionToken(domain, token) {
 export function removeCollectionToken(domain) {
   return setCollectionToken(domain, '');
 }
+
+export function exportBackupData() {
+  const collections = getCollections();
+  const collectionTokens = getAllCollectionTokens();
+  const history = getHistory();
+
+  return {
+    version: '1.0',
+    exportedAt: new Date().toISOString(),
+    collections,
+    collectionTokens,
+    history
+  };
+}
+
+export function importBackupData(backupObj) {
+  if (!backupObj || typeof backupObj !== 'object') return false;
+
+  if (Array.isArray(backupObj.collections)) {
+    safeSetItem(COLLECTIONS_KEY, backupObj.collections);
+  }
+
+  if (backupObj.collectionTokens && typeof backupObj.collectionTokens === 'object') {
+    safeSetItem(COLLECTION_TOKENS_KEY, backupObj.collectionTokens);
+  }
+
+  if (Array.isArray(backupObj.history)) {
+    safeSetItem(HISTORY_KEY, backupObj.history);
+  }
+
+  return true;
+}
+
 
