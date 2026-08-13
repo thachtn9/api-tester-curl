@@ -195,26 +195,8 @@ export default function App() {
     setResponse(null);
 
     const fullUrl = buildFullUrl(url.trim(), queryParams);
-    const activeDomain = extractDomainFromUrl(url);
-    const domainToken = getCollectionToken(activeDomain);
-
-    let activeHeaders = headers.filter(h => h && h.enabled !== false && h.key && h.key.trim() !== '');
-
-    const authIndex = activeHeaders.findIndex(h => h.key.trim().toLowerCase() === 'authorization');
-
-    if (authIndex >= 0) {
-      const userVal = (activeHeaders[authIndex].value || '').trim();
-      if (userVal) {
-        const formatted = userVal.startsWith('Bearer ') ? userVal : `Bearer ${userVal}`;
-        activeHeaders[authIndex] = { ...activeHeaders[authIndex], value: formatted };
-      } else if (domainToken) {
-        const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
-        activeHeaders[authIndex] = { ...activeHeaders[authIndex], value: formatted };
-      }
-    } else if (domainToken) {
-      const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
-      activeHeaders.push({ key: 'Authorization', value: formatted, enabled: true });
-    }
+    
+    const activeHeaders = computeEffectiveHeaders(headers, url);
 
     const requestPayload = {
       method,
@@ -227,6 +209,7 @@ export default function App() {
     setResponse(res);
     setLoading(false);
 
+    const activeDomain = extractDomainFromUrl(url);
     const extracted = extractJwtToken(res.data);
     if (extracted && activeDomain) {
       const updatedTokens = await setCollectionTokenAsync(activeDomain, extracted);
@@ -258,6 +241,33 @@ export default function App() {
     if (!activeDomain || !token) return;
     const updatedTokens = await setCollectionTokenAsync(activeDomain, token);
     setCollectionTokens(updatedTokens);
+  };
+
+  const computeEffectiveHeaders = (headersList, urlStr) => {
+    const activeDomain = extractDomainFromUrl(urlStr);
+    const domainToken = getCollectionToken(activeDomain);
+
+    let activeHeaders = (headersList || [])
+      .filter(h => h && h.enabled !== false && h.key && h.key.trim() !== '')
+      .map(h => ({ ...h }));
+
+    const authIndex = activeHeaders.findIndex(h => h.key.trim().toLowerCase() === 'authorization');
+
+    if (authIndex >= 0) {
+      const userVal = (activeHeaders[authIndex].value || '').trim();
+      if (userVal) {
+        const formatted = userVal.startsWith('Bearer ') ? userVal : `Bearer ${userVal}`;
+        activeHeaders[authIndex] = { ...activeHeaders[authIndex], value: formatted };
+      } else if (domainToken) {
+        const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
+        activeHeaders[authIndex] = { ...activeHeaders[authIndex], value: formatted };
+      }
+    } else if (domainToken) {
+      const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
+      activeHeaders.push({ key: 'Authorization', value: formatted, enabled: true });
+    }
+
+    return activeHeaders;
   };
 
   // Import parsed cURL object
@@ -350,7 +360,7 @@ export default function App() {
   // Generate and copy cURL command string
   const handleCopyCurl = () => {
     const fullUrl = buildFullUrl(url, queryParams);
-    const activeHeaders = headers.filter(h => h && h.enabled !== false && h.key && h.key.trim() !== '');
+    const activeHeaders = computeEffectiveHeaders(headers, url);
     const curlCmd = generateCurl({
       method,
       url: fullUrl,
