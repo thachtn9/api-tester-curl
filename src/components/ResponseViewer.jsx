@@ -11,6 +11,7 @@ import {
   Send, 
   WifiOff 
 } from 'lucide-react';
+import { highlightJson } from '../utils/jsonHighlighter';
 
 /**
  * ResponseViewer Component
@@ -303,7 +304,7 @@ export default function ResponseViewer({ response, loading }) {
               wordBreak: 'break-word'
             }}
           >
-            <code>{getFormattedBody()}</code>
+            <code dangerouslySetInnerHTML={{ __html: highlightJson(response?.data) }} />
           </pre>
         )}
 
