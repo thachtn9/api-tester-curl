@@ -331,4 +331,104 @@ export function importBackupData(backupObj) {
   return true;
 }
 
+export async function getCollectionsAsync() {
+  try {
+    const res = await fetch('/_db/data');
+    if (res.ok) {
+      const data = await res.json();
+      safeSetItem(COLLECTIONS_KEY, data.collections || []);
+      if (data.collectionTokens) {
+        safeSetItem(COLLECTION_TOKENS_KEY, data.collectionTokens);
+      }
+      return data.collections || [];
+    }
+  } catch {
+    // fallback
+  }
+  return getCollections();
+}
 
+export async function autoSaveToCollectionAsync(item) {
+  try {
+    const res = await fetch('/_db/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      safeSetItem(COLLECTIONS_KEY, data.collections || []);
+      return data.collections || [];
+    }
+  } catch {}
+  return autoSaveToCollection(item);
+}
+
+export async function deleteCollectionRequestAsync(reqId) {
+  try {
+    const res = await fetch(`/_db/requests?id=${encodeURIComponent(reqId)}`, {
+      method: 'DELETE'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      safeSetItem(COLLECTIONS_KEY, data.collections || []);
+      return data.collections || [];
+    }
+  } catch {}
+  return deleteCollectionRequest(reqId);
+}
+
+export async function deleteDomainCollectionGroupAsync(domain) {
+  try {
+    const res = await fetch(`/_db/domain-groups?domain=${encodeURIComponent(domain)}`, {
+      method: 'DELETE'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      safeSetItem(COLLECTIONS_KEY, data.collections || []);
+      return data.collections || [];
+    }
+  } catch {}
+  return deleteDomainCollectionGroup(domain);
+}
+
+export async function getAllCollectionTokensAsync() {
+  try {
+    const res = await fetch('/_db/data');
+    if (res.ok) {
+      const data = await res.json();
+      return data.collectionTokens || {};
+    }
+  } catch {}
+  return getAllCollectionTokens();
+}
+
+export async function setCollectionTokenAsync(domain, token) {
+  try {
+    const res = await fetch('/_db/tokens', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domain, token })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      safeSetItem(COLLECTION_TOKENS_KEY, data.collectionTokens || {});
+      return data.collectionTokens || {};
+    }
+  } catch {}
+  return setCollectionToken(domain, token);
+}
+
+export async function removeCollectionTokenAsync(domain) {
+  try {
+    const res = await fetch(`/_db/tokens?domain=${encodeURIComponent(domain)}`, {
+      method: 'DELETE'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      safeSetItem(COLLECTION_TOKENS_KEY, data.collectionTokens || {});
+      return data.collectionTokens || {};
+    }
+  } catch {}
+  return removeCollectionToken(domain);
+}
