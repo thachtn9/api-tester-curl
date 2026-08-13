@@ -25,19 +25,11 @@ import { extractJwtToken } from '../utils/tokenExtractor';
  * @param {Object|null} props.response - Response object from apiService
  * @param {boolean} props.loading - Indicates active request execution
  */
-export default function ResponseViewer({ response, loading, onSaveToken }) {
+export default function ResponseViewer({ response, loading }) {
   const [activeTab, setActiveTab] = useState('json'); // 'json' | 'raw' | 'headers'
   const [copied, setCopied] = useState(false);
-  const [tokenSaved, setTokenSaved] = useState(false);
 
   const detectedToken = response ? extractJwtToken(response.data) : null;
-
-  const handleSaveDetectedToken = () => {
-    if (!detectedToken || !onSaveToken) return;
-    onSaveToken(detectedToken);
-    setTokenSaved(true);
-    setTimeout(() => setTokenSaved(false), 2500);
-  };
 
   // Helper to determine badge CSS class for HTTP status code
   const getStatusBadgeClass = (status) => {
@@ -195,23 +187,24 @@ export default function ResponseViewer({ response, loading, onSaveToken }) {
           )}
 
           {detectedToken && (
-            <button
-              type="button"
-              className="btn"
-              onClick={handleSaveDetectedToken}
+            <span
+              className="badge"
               style={{
-                fontSize: '0.75rem',
-                padding: '0.25rem 0.6rem',
-                backgroundColor: tokenSaved ? 'var(--status-2xx-bg)' : 'rgba(168, 85, 247, 0.15)',
-                color: tokenSaved ? 'var(--status-2xx)' : '#A855F7',
-                border: tokenSaved ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(168, 85, 247, 0.4)',
-                fontWeight: 600
+                fontSize: '0.725rem',
+                padding: '0.2rem 0.5rem',
+                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                color: 'var(--status-2xx)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                cursor: 'default'
               }}
-              title="JWT Token detected in response! Click to save as Collection Key."
+              title={`JWT Token auto-saved to collection:\n${detectedToken}`}
             >
-              <Key size={13} />
-              <span>{tokenSaved ? '🔑 Key Saved to Collection!' : '🔑 Token Detected'}</span>
-            </button>
+              <Key size={12} />
+              <span>Key Saved</span>
+            </span>
           )}
         </div>
 
