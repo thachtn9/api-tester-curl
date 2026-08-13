@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar';
 import RequestBar from './components/RequestBar';
 import KeyValueEditor from './components/KeyValueEditor';
 import BodyEditor from './components/BodyEditor';
+import AuthEditor from './components/AuthEditor';
 import ResponseViewer from './components/ResponseViewer';
 import CurlModal from './components/CurlModal';
 import { sendHttpRequest } from './services/apiService';
@@ -11,9 +12,25 @@ import {
   getCollections, 
   deleteCollectionRequest,
   deleteDomainCollectionGroup,
-  autoSaveToCollection
+  autoSaveToCollection,
+  getAllCollectionTokens,
+  getCollectionToken,
+  setCollectionToken,
+  removeCollectionToken
 } from './services/storageService';
 import { generateCurl } from './utils/curlGenerator';
+import { extractJwtToken } from './utils/tokenExtractor';
+
+function extractDomainFromUrl(urlStr) {
+  if (!urlStr || typeof urlStr !== 'string' || !urlStr.trim()) return '';
+  try {
+    const rawUrl = /^https?:\/\//i.test(urlStr.trim()) ? urlStr.trim() : 'http://' + urlStr.trim();
+    const parsed = new URL(rawUrl);
+    return parsed.host || parsed.hostname || '';
+  } catch {
+    return '';
+  }
+}
 
 function buildFullUrl(baseUrl, params) {
   if (!baseUrl) return '';
@@ -46,7 +63,12 @@ export default function App() {
   const [queryParams, setQueryParams] = useState([]);
   const [body, setBody] = useState('');
   const [bodyType, setBodyType] = useState('json');
-  const [activeTab, setActiveTab] = useState('params'); // 'params' | 'headers' | 'body'
+  const [activeTab, setActiveTab] = useState('params'); // 'params' | 'headers' | 'body' | 'auth'
+
+  // Auth state
+  const [authMode, setAuthMode] = useState('inherit'); // 'inherit' | 'custom' | 'none'
+  const [customToken, setCustomToken] = useState('');
+  const [collectionTokens, setCollectionTokens] = useState(() => getAllCollectionTokens());
 
   // Response & Async execution state
   const [response, setResponse] = useState(null);
@@ -157,7 +179,21 @@ export default function App() {
     setResponse(null);
 
     const fullUrl = buildFullUrl(url.trim(), queryParams);
-    const activeHeaders = headers.filter(h => h && h.enabled !== false && h.key && h.key.trim() !== '');
+    const activeDomain = extractDomainFromUrl(url);
+
+    let activeHeaders = headers.filter(h => h && h.enabled !== false && h.key && h.key.trim() !== '');
+    activeHeaders = activeHeaders.filter(h => h.key.trim().toLowerCase() !== 'authorization');
+
+    if (authMode === 'inherit') {
+      const domainToken = getCollectionToken(activeDomain);
+      if (domainToken) {
+        const formatted = domainToken.startsWith('Bearer ') ? domainToken : `Bearer ${domainToken}`;
+        activeHeaders.push({ key: 'Authorization', value: formatted, enabled: true });
+      }
+    } else if (authMode === 'custom' && customToken && customToken.trim()) {
+      const formatted = customToken.trim().startsWith('Bearer ') ? customToken.trim() : `Bearer ${customToken.trim()}`;
+      activeHeaders.push({ key: 'Authorization', value: formatted, enabled: true });
+    }
 
     const requestPayload = {
       method,
@@ -169,6 +205,12 @@ export default function App() {
     const res = await sendHttpRequest(requestPayload);
     setResponse(res);
     setLoading(false);
+
+    const extracted = extractJwtToken(res.data);
+    if (extracted && activeDomain) {
+      const updatedTokens = setCollectionToken(activeDomain, extracted);
+      setCollectionTokens(updatedTokens);
+    }
 
     // Save executed request directly to collections
     const reqItem = {
@@ -187,6 +229,13 @@ export default function App() {
 
     const updatedCollections = autoSaveToCollection(reqItem);
     setCollectionsList(updatedCollections);
+  };
+
+  const handleSaveDetectedToken = (token) => {
+    const activeDomain = extractDomainFromUrl(url);
+    if (!activeDomain || !token) return;
+    const updatedTokens = setCollectionToken(activeDomain, token);
+    setCollectionTokens(updatedTokens);
   };
 
   // Import parsed cURL object
@@ -280,6 +329,9 @@ export default function App() {
             onSelectRequest={handleSelectRequest}
             onDeleteCollectionRequest={handleDeleteCollectionRequest}
             onDeleteDomainGroup={handleDeleteDomainGroup}
+            collectionTokens={collectionTokens}
+            onSetCollectionToken={(dom, tok) => setCollectionTokens(setCollectionToken(dom, tok))}
+            onRemoveCollectionToken={(dom) => setCollectionTokens(removeCollectionToken(dom))}
           />
         </div>
 
@@ -361,6 +413,20 @@ export default function App() {
             >
               Body ({bodyType.toUpperCase()})
             </button>
+            <button
+              type="button"
+              className="btn"
+              style={{
+                borderBottom: activeTab === 'auth' ? '2px solid var(--accent-indigo)' : '2px solid transparent',
+                borderRadius: 0,
+                backgroundColor: activeTab === 'auth' ? 'var(--accent-indigo-alpha)' : 'transparent',
+                color: activeTab === 'auth' ? 'var(--accent-indigo)' : 'var(--text-secondary)',
+                fontWeight: activeTab === 'auth' ? 600 : 400
+              }}
+              onClick={() => setActiveTab('auth')}
+            >
+              Auth ({authMode === 'inherit' ? 'Collection Key' : authMode === 'custom' ? 'Custom' : 'None'})
+            </button>
           </div>
 
           {/* Tab Contents Container */}
@@ -395,6 +461,17 @@ export default function App() {
                 onBodyTypeChange={setBodyType}
               />
             )}
+
+            {activeTab === 'auth' && (
+              <AuthEditor
+                authMode={authMode}
+                customToken={customToken}
+                activeDomain={extractDomainFromUrl(url)}
+                collectionToken={getCollectionToken(extractDomainFromUrl(url))}
+                onAuthModeChange={setAuthMode}
+                onCustomTokenChange={setCustomToken}
+              />
+            )}
           </div>
         </div>
 
@@ -409,7 +486,8 @@ export default function App() {
         <div style={{ flex: 1, minWidth: '300px', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-secondary)', overflow: 'hidden' }}>
           <ResponseViewer 
             response={response} 
-            loading={loading} 
+            loading={loading}
+            onSaveToken={handleSaveDetectedToken}
           />
         </div>
 
@@ -424,3 +502,4 @@ export default function App() {
     </div>
   );
 }
+
