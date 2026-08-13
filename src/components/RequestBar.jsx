@@ -1,4 +1,5 @@
-import { Send, Loader2 } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Send, Loader2, ChevronDown, Check } from 'lucide-react';
 
 /**
  * Main Request Input Bar component.
@@ -20,6 +21,18 @@ export default function RequestBar({
   loading = false
 }) {
   const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS', 'HEAD'];
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const getMethodColor = (m) => {
     switch (m.toUpperCase()) {
@@ -43,26 +56,94 @@ export default function RequestBar({
     <div className="card-panel" style={{ padding: '0.75rem 1rem', marginBottom: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'nowrap' }}>
         
-        {/* Method Selector */}
-        <div style={{ minWidth: '110px' }}>
-          <select
-            className="select font-mono"
-            value={method}
-            onChange={(e) => setMethod && setMethod(e.target.value)}
+        {/* Custom Method Selector */}
+        <div ref={dropdownRef} style={{ position: 'relative', minWidth: '115px' }}>
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
             style={{
               width: '100%',
-              fontWeight: 700,
-              color: getMethodColor(method),
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.5rem',
+              padding: '0.55rem 0.75rem',
               backgroundColor: 'var(--bg-primary)',
-              cursor: 'pointer'
+              border: isOpen ? '1px solid var(--accent-indigo)' : '1px solid var(--border-color)',
+              borderRadius: 'var(--radius-md)',
+              color: getMethodColor(method),
+              fontWeight: 700,
+              cursor: 'pointer',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.85rem',
+              outline: 'none',
+              transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
+              boxShadow: isOpen ? '0 0 0 2px var(--accent-indigo-alpha)' : 'none'
             }}
           >
-            {HTTP_METHODS.map((m) => (
-              <option key={m} value={m} style={{ color: getMethodColor(m), fontWeight: 600 }}>
-                {m}
-              </option>
-            ))}
-          </select>
+            <span>{method}</span>
+            <ChevronDown 
+              size={14} 
+              style={{ 
+                color: 'var(--text-secondary)', 
+                transition: 'transform 0.2s ease', 
+                transform: isOpen ? 'rotate(180deg)' : 'none' 
+              }} 
+            />
+          </button>
+
+          {isOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 'calc(100% + 4px)',
+                left: 0,
+                width: '130px',
+                backgroundColor: 'var(--panel-surface)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-md)',
+                boxShadow: 'var(--shadow-lg)',
+                zIndex: 50,
+                overflow: 'hidden',
+                padding: '0.35rem 0'
+              }}
+            >
+              {HTTP_METHODS.map((m) => {
+                const isSelected = m === method;
+                return (
+                  <div
+                    key={m}
+                    onClick={() => {
+                      if (setMethod) setMethod(m);
+                      setIsOpen(false);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '0.45rem 0.75rem',
+                      cursor: 'pointer',
+                      fontSize: '0.825rem',
+                      fontFamily: 'var(--font-mono)',
+                      fontWeight: 700,
+                      color: getMethodColor(m),
+                      backgroundColor: isSelected ? 'rgba(255, 255, 255, 0.06)' : 'transparent',
+                      transition: 'background-color 0.15s ease'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--panel-surface-hover)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = isSelected ? 'rgba(255, 255, 255, 0.06)' : 'transparent';
+                    }}
+                  >
+                    <span>{m}</span>
+                    {isSelected && <Check size={13} style={{ color: getMethodColor(m) }} />}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* URL Input Field */}
