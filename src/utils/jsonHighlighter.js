@@ -5,11 +5,13 @@
  * @param {string|object} input 
  * @returns {string} HTML string with syntax highlighted spans
  */
-export function highlightJson(input) {
+export function highlightJson(input, raw = false) {
   if (input === undefined || input === null) return '';
   
   let jsonString = '';
-  if (typeof input === 'object') {
+  if (raw && typeof input === 'string') {
+    jsonString = input;
+  } else if (typeof input === 'object') {
     try {
       jsonString = JSON.stringify(input, null, 2);
     } catch {
@@ -34,29 +36,25 @@ export function highlightJson(input) {
     .replace(/>/g, '&gt;');
 
   // 2. Syntax Highlight via Regex
-  const jsonRegex = /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\]:,])/g;
+  const jsonRegex = /("(?:\\[\s\S]|[^\\"])*")(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|[{}[\]:,]/g;
 
-  return escaped.replace(jsonRegex, (match) => {
-    let cls = 'json-punctuation';
-
-    if (/^"/.test(match)) {
-      if (/:$/.test(match)) {
+  return escaped.replace(jsonRegex, (match, str, colon) => {
+    if (str) {
+      if (colon) {
         // Property key
-        cls = 'json-key';
-        const keyText = match.slice(0, -1);
-        return `<span class="${cls}">${keyText}</span>:`;
+        return `<span class="json-key">${str}</span>${colon}`;
       } else {
         // String value
-        cls = 'json-string';
+        return `<span class="json-string">${str}</span>`;
       }
     } else if (/true|false/.test(match)) {
-      cls = 'json-boolean';
+      return `<span class="json-boolean">${match}</span>`;
     } else if (/null/.test(match)) {
-      cls = 'json-null';
+      return `<span class="json-null">${match}</span>`;
     } else if (!isNaN(Number(match))) {
-      cls = 'json-number';
+      return `<span class="json-number">${match}</span>`;
     }
 
-    return `<span class="${cls}">${match}</span>`;
+    return `<span class="json-punctuation">${match}</span>`;
   });
 }

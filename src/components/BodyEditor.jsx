@@ -70,6 +70,13 @@ export default function BodyEditor({
 
 
 
+  // Compute raw highlighted HTML string for backdrop overlay without reformatting
+  const highlightedHtml = useMemo(() => {
+    if (bodyType !== 'json' || !body || !body.trim() || !jsonValidation.isValid) return '';
+    const textToHighlight = body.endsWith('\n') ? body + ' ' : body;
+    return highlightJson(textToHighlight, true);
+  }, [body, bodyType, jsonValidation.isValid]);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
       
@@ -224,6 +231,9 @@ export default function BodyEditor({
       ) : (
         <div 
           style={{ 
+            display: 'grid',
+            gridTemplateColumns: '1fr',
+            gridTemplateRows: '1fr',
             position: 'relative', 
             width: '100%', 
             minHeight: '220px',
@@ -239,11 +249,7 @@ export default function BodyEditor({
               ref={backdropRef}
               aria-hidden="true"
               style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
+                gridArea: '1 / 1',
                 margin: 0,
                 padding: '0.75rem 1rem',
                 fontFamily: "'Fira Code', monospace",
@@ -251,16 +257,20 @@ export default function BodyEditor({
                 lineHeight: '1.5',
                 letterSpacing: '0px',
                 tabSize: 2,
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
+                whiteSpace: 'pre',
                 overflow: 'hidden',
                 pointerEvents: 'none',
                 boxSizing: 'border-box',
-                border: '1px solid transparent',
-                WebkitTextSizeAdjust: '100%'
+                border: 'none',
+                WebkitTextSizeAdjust: '100%',
+                width: '100%',
+                height: '100%'
               }}
             >
-              <code dangerouslySetInnerHTML={{ __html: highlightJson(body) }} />
+              <code 
+                style={{ fontFamily: 'inherit', fontSize: 'inherit', lineHeight: 'inherit' }}
+                dangerouslySetInnerHTML={{ __html: highlightedHtml }} 
+              />
             </pre>
           )}
 
@@ -283,6 +293,7 @@ export default function BodyEditor({
                 : 'Raw text content...'
             }
             style={{
+              gridArea: '1 / 1',
               width: '100%',
               height: '100%',
               minHeight: '220px',
@@ -293,8 +304,7 @@ export default function BodyEditor({
               lineHeight: '1.5',
               letterSpacing: '0px',
               tabSize: 2,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
+              whiteSpace: 'pre',
               resize: 'vertical',
               backgroundColor: 'transparent',
               color: (bodyType === 'json' && body.trim() && jsonValidation.isValid) ? 'transparent' : 'var(--text-primary)',
@@ -305,7 +315,8 @@ export default function BodyEditor({
               zIndex: 1,
               boxSizing: 'border-box',
               display: 'block',
-              WebkitTextSizeAdjust: '100%'
+              WebkitTextSizeAdjust: '100%',
+              overflow: 'auto'
             }}
           />
         </div>

@@ -26,3 +26,7 @@ dist-ssr
 # SQLite Local Databases
 data/*.db
 
+# Temporary internal logs
+.superpowers
+
+
