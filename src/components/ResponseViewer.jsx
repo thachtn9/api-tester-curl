@@ -28,8 +28,16 @@ import { extractJwtToken } from '../utils/tokenExtractor';
 export default function ResponseViewer({ response, loading }) {
   const [activeTab, setActiveTab] = useState('json'); // 'json' | 'raw' | 'headers'
   const [copied, setCopied] = useState(false);
+  const [tokenCopied, setTokenCopied] = useState(false);
 
   const detectedToken = response ? extractJwtToken(response.data) : null;
+
+  const handleCopyDetectedToken = () => {
+    if (!detectedToken) return;
+    navigator.clipboard.writeText(detectedToken);
+    setTokenCopied(true);
+    setTimeout(() => setTokenCopied(false), 2000);
+  };
 
   // Helper to determine badge CSS class for HTTP status code
   const getStatusBadgeClass = (status) => {
@@ -187,24 +195,25 @@ export default function ResponseViewer({ response, loading }) {
           )}
 
           {detectedToken && (
-            <span
-              className="badge"
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={handleCopyDetectedToken}
               style={{
-                fontSize: '0.725rem',
-                padding: '0.2rem 0.5rem',
-                backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                padding: '0.15rem 0.35rem',
+                backgroundColor: tokenCopied ? 'var(--status-2xx-bg)' : 'rgba(16, 185, 129, 0.15)',
                 color: 'var(--status-2xx)',
                 border: '1px solid rgba(16, 185, 129, 0.35)',
+                borderRadius: 'var(--radius-sm)',
+                cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.3rem',
-                cursor: 'default'
+                justifyContent: 'center'
               }}
-              title={`JWT Token auto-saved to collection:\n${detectedToken}`}
+              title={tokenCopied ? 'Token Copied to Clipboard!' : `JWT Token Auto-Saved! Click to copy:\n${detectedToken}`}
             >
-              <Key size={12} />
-              <span>Key Saved</span>
-            </span>
+              {tokenCopied ? <Check size={12} style={{ color: 'var(--status-2xx)' }} /> : <Key size={12} />}
+            </button>
           )}
         </div>
 

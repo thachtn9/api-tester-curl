@@ -56,12 +56,19 @@ export default function Sidebar({
   onSelectRequest,
   onDeleteCollectionRequest,
   onDeleteDomainGroup,
-  collectionTokens = {},
-  onSetCollectionToken,
-  onRemoveCollectionToken
+  collectionTokens = {}
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCollections, setExpandedCollections] = useState({});
+  const [copiedDomain, setCopiedDomain] = useState(null);
+
+  const handleCopyToken = (e, domain, token) => {
+    e.stopPropagation();
+    if (!token) return;
+    navigator.clipboard.writeText(token);
+    setCopiedDomain(domain);
+    setTimeout(() => setCopiedDomain(null), 2000);
+  };
 
   const toggleCollection = (id) => {
     setExpandedCollections(prev => ({
@@ -250,35 +257,25 @@ export default function Sidebar({
                       </span>
                       <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>({reqs.length})</span>
                       {currentToken && (
-                        <span
-                          className="badge"
+                        <button
+                          type="button"
+                          className="btn-icon"
                           style={{
-                            fontSize: '0.68rem',
-                            padding: '0.15rem 0.4rem',
-                            backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                            color: 'var(--status-2xx)',
-                            border: '1px solid rgba(16, 185, 129, 0.3)',
+                            padding: '0.15rem 0.35rem',
+                            backgroundColor: copiedDomain === group.domain ? 'var(--status-2xx-bg)' : 'rgba(6, 182, 212, 0.15)',
+                            color: copiedDomain === group.domain ? 'var(--status-2xx)' : 'var(--accent-cyan)',
+                            border: copiedDomain === group.domain ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(6, 182, 212, 0.3)',
+                            borderRadius: 'var(--radius-sm)',
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.2rem'
+                            justifyContent: 'center'
                           }}
-                          title={`Active Collection Key: ${currentToken}\nClick to edit/copy/remove`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const action = window.prompt(`Collection Key for ${group.domain}:\n\n${currentToken}\n\nType a new token to update, or leave empty and click OK to delete:`, currentToken);
-                            if (action !== null) {
-                              if (action.trim() === '') {
-                                if (onRemoveCollectionToken) onRemoveCollectionToken(group.domain);
-                              } else {
-                                if (onSetCollectionToken) onSetCollectionToken(group.domain, action.trim());
-                              }
-                            }
-                          }}
+                          title={copiedDomain === group.domain ? 'Token Copied!' : `Click to copy active Collection Key:\n${currentToken}`}
+                          onClick={(e) => handleCopyToken(e, group.domain, currentToken)}
                         >
-                          <Key size={11} />
-                          <span>Key Active</span>
-                        </span>
+                          {copiedDomain === group.domain ? <Check size={12} /> : <Key size={12} />}
+                        </button>
                       )}
                     </div>
 
