@@ -157,7 +157,7 @@ export default function RequestBar({
             onKeyDown={handleKeyDown}
             style={{
               width: '100%',
-              fontSize: '0.9rem',
+              fontSize: '0.8rem',
               padding: '0.55rem 0.85rem'
             }}
           />
