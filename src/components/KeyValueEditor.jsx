@@ -1,16 +1,157 @@
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Plus, Trash2, Key } from 'lucide-react';
+
+const COMMON_HEADER_KEYS = [
+  'Authorization',
+  'Content-Type',
+  'Accept',
+  'User-Agent',
+  'Cache-Control',
+  'Origin',
+  'Referer',
+  'Cookie',
+  'X-Requested-With',
+  'X-Api-Key',
+  'Accept-Encoding',
+  'Accept-Language',
+  'Access-Control-Allow-Origin',
+  'Access-Control-Allow-Headers',
+  'If-None-Match'
+];
+
+const COMMON_HEADER_VALUES = {
+  'content-type': ['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain', 'text/html'],
+  'accept': ['application/json', '*/*', 'text/html', 'text/plain', 'application/xml'],
+  'cache-control': ['no-cache', 'no-store', 'max-age=0', 'must-revalidate'],
+  'authorization': ['Bearer <token>']
+};
+
+function SuggestInput({
+  value = '',
+  onChange,
+  suggestions = [],
+  placeholder = '',
+  style = {},
+  className = 'input input-mono'
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const containerRef = useRef(null);
+
+  const filtered = useMemo(() => {
+    if (!value || !value.trim()) return suggestions;
+    const lower = value.toLowerCase();
+    return suggestions.filter(s => s.toLowerCase().includes(lower));
+  }, [value, suggestions]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleKeyDown = (e) => {
+    // Ctrl + Space or Cmd + Space
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'Space' || e.key === ' ')) {
+      e.preventDefault();
+      setIsOpen(prev => !prev);
+      setSelectedIndex(0);
+      return;
+    }
+
+    if (!isOpen || filtered.length === 0) return;
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedIndex(prev => (prev + 1) % filtered.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedIndex(prev => (prev - 1 + filtered.length) % filtered.length);
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      const selected = filtered[selectedIndex];
+      if (selected && onChange) onChange(selected);
+      setIsOpen(false);
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
+  };
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', flex: style.flex || 1 }}>
+      <input
+        className={className}
+        type="text"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => {
+          if (onChange) onChange(e.target.value);
+          setIsOpen(true);
+          setSelectedIndex(0);
+        }}
+        onKeyDown={handleKeyDown}
+        style={{ ...style, width: '100%' }}
+      />
+
+      {isOpen && filtered.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 4px)',
+            left: 0,
+            right: 0,
+            maxHeight: '180px',
+            overflowY: 'auto',
+            backgroundColor: 'var(--panel-surface)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: 'var(--shadow-lg)',
+            zIndex: 100,
+            padding: '0.25rem 0'
+          }}
+        >
+          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', padding: '0.2rem 0.6rem', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between' }}>
+            <span>Suggestions</span>
+            <span>Ctrl + Space</span>
+          </div>
+          {filtered.map((item, idx) => {
+            const isHighlighted = idx === selectedIndex;
+            return (
+              <div
+                key={item}
+                onClick={() => {
+                  if (onChange) onChange(item);
+                  setIsOpen(false);
+                }}
+                onMouseEnter={() => setSelectedIndex(idx)}
+                style={{
+                  padding: '0.35rem 0.6rem',
+                  fontSize: '0.8rem',
+                  fontFamily: 'var(--font-mono)',
+                  cursor: 'pointer',
+                  color: isHighlighted ? 'var(--accent-cyan)' : 'var(--text-primary)',
+                  backgroundColor: isHighlighted ? 'rgba(6, 182, 212, 0.12)' : 'transparent',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between'
+                }}
+              >
+                <span>{item}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * KeyValueEditor component for managing Header and Query Parameter key-value pairs.
- * 
- * @param {Object} props
- * @param {Array} [props.items=[]] - List of { id, key, value, enabled } items
- * @param {Function} props.onChange - Callback triggered with updated items list
- * @param {string} [props.title] - Section heading title (optional)
- * @param {string} [props.placeholderKey='Key'] - Key input placeholder
- * @param {string} [props.placeholderValue='Value'] - Value input placeholder
- * @param {string} [props.addButtonText='+ Add Row'] - Button text for adding a row
- * @param {string} [props.collectionToken=''] - Collection token for Authorization placeholder
  */
 export default function KeyValueEditor({
   items = [],
@@ -88,6 +229,9 @@ export default function KeyValueEditor({
               ? `Bearer ${collectionToken.substring(0, 18)}... (Collection Key)`
               : placeholderValue;
 
+            const headerKeyLower = (item.key || '').trim().toLowerCase();
+            const valSuggestions = COMMON_HEADER_VALUES[headerKeyLower] || [];
+
             return (
               <div 
                 key={item.id || index}
@@ -113,23 +257,21 @@ export default function KeyValueEditor({
                   }}
                 />
 
-                {/* Key Input */}
-                <input
-                  className="input input-mono"
-                  type="text"
+                {/* Key Input with Autocomplete */}
+                <SuggestInput
                   placeholder={placeholderKey}
                   value={item.key || ''}
-                  onChange={(e) => handleItemChange(index, 'key', e.target.value)}
+                  suggestions={COMMON_HEADER_KEYS}
+                  onChange={(val) => handleItemChange(index, 'key', val)}
                   style={{ flex: 1, fontSize: '0.85rem' }}
                 />
 
-                {/* Value Input */}
-                <input
-                  className="input input-mono"
-                  type="text"
+                {/* Value Input with Autocomplete */}
+                <SuggestInput
                   placeholder={valuePlaceholder}
                   value={item.value || ''}
-                  onChange={(e) => handleItemChange(index, 'value', e.target.value)}
+                  suggestions={valSuggestions}
+                  onChange={(val) => handleItemChange(index, 'value', val)}
                   style={{ flex: 1.5, fontSize: '0.85rem' }}
                 />
 
