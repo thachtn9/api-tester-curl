@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Bookmark, Search, Trash2, ChevronRight, ChevronDown, X, Globe } from 'lucide-react';
+import { Bookmark, Search, Trash2, ChevronRight, ChevronDown, X, Globe, Key, ShieldCheck } from 'lucide-react';
 
 function extractDomain(url) {
   if (!url || typeof url !== 'string' || !url.trim()) return 'Other';
@@ -47,12 +47,18 @@ function getMethodClass(method) {
  * @param {Function} props.onSelectRequest - Callback when clicking an item to load into editor
  * @param {Function} [props.onDeleteCollectionRequest] - Callback to delete a single request from collection
  * @param {Function} [props.onDeleteDomainGroup] - Callback to delete an entire domain group
+ * @param {Object} [props.collectionTokens={}] - Map of domain -> token
+ * @param {Function} [props.onSetCollectionToken] - Callback to set collection token
+ * @param {Function} [props.onRemoveCollectionToken] - Callback to remove collection token
  */
 export default function Sidebar({
   collections = [],
   onSelectRequest,
   onDeleteCollectionRequest,
-  onDeleteDomainGroup
+  onDeleteDomainGroup,
+  collectionTokens = {},
+  onSetCollectionToken,
+  onRemoveCollectionToken
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCollections, setExpandedCollections] = useState({});
@@ -221,6 +227,7 @@ export default function Sidebar({
             {filteredDomainGroups.map((group) => {
               const isExpanded = expandedCollections[group.domain] ?? true;
               const reqs = group.requests || [];
+              const currentToken = collectionTokens[group.domain];
               return (
                 <div key={group.domain} style={{ border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                   {/* Domain Group Header */}
@@ -242,6 +249,37 @@ export default function Sidebar({
                         {group.domain}
                       </span>
                       <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>({reqs.length})</span>
+                      {currentToken && (
+                        <span
+                          className="badge"
+                          style={{
+                            fontSize: '0.68rem',
+                            padding: '0.15rem 0.4rem',
+                            backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                            color: 'var(--status-2xx)',
+                            border: '1px solid rgba(16, 185, 129, 0.3)',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.2rem'
+                          }}
+                          title={`Active Collection Key: ${currentToken}\nClick to edit/copy/remove`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const action = window.prompt(`Collection Key for ${group.domain}:\n\n${currentToken}\n\nType a new token to update, or leave empty and click OK to delete:`, currentToken);
+                            if (action !== null) {
+                              if (action.trim() === '') {
+                                if (onRemoveCollectionToken) onRemoveCollectionToken(group.domain);
+                              } else {
+                                if (onSetCollectionToken) onSetCollectionToken(group.domain, action.trim());
+                              }
+                            }
+                          }}
+                        >
+                          <Key size={11} />
+                          <span>Key Active</span>
+                        </span>
+                      )}
                     </div>
 
                     {onDeleteDomainGroup && (
