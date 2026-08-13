@@ -338,6 +338,6 @@ server.listen(PORT, HOST, () => {
   console.log(`====================================================`);
   console.log(`🚀 REST API Studio is running live!`);
   console.log(`👉 Access URL: http://localhost:${PORT}`);
-  console.log(`👉 Clean URL:  http://api-tester.thachtn9.com`);
+  console.log(`👉 Dedicated Domain: http://api-tester.localhost:${PORT}`);
   console.log(`====================================================`);
 });
