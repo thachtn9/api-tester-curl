@@ -16,7 +16,9 @@ import {
   getAllCollectionTokens,
   getCollectionToken,
   setCollectionToken,
-  removeCollectionToken
+  removeCollectionToken,
+  exportBackupData,
+  importBackupData
 } from './services/storageService';
 import { generateCurl } from './utils/curlGenerator';
 import { extractJwtToken } from './utils/tokenExtractor';
@@ -224,6 +226,7 @@ export default function App() {
       status: res.status,
       statusText: res.statusText,
       timeMs: res.timeMs,
+      lastResponse: res,
       timestamp: new Date().toISOString()
     };
 
@@ -282,6 +285,35 @@ export default function App() {
     if (req.params && Array.isArray(req.params)) setQueryParams(req.params);
     if (req.body !== undefined) setBody(req.body);
     if (req.bodyType) setBodyType(req.bodyType);
+    if (req.lastResponse) {
+      setResponse(req.lastResponse);
+    } else {
+      setResponse(null);
+    }
+  };
+
+  const handleExportBackup = () => {
+    const backup = exportBackupData();
+    const jsonStr = JSON.stringify(backup, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateStr = new Date().toISOString().split('T')[0];
+    a.href = url;
+    a.download = `api-tester-backup-${dateStr}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportBackup = (backupObj) => {
+    const success = importBackupData(backupObj);
+    if (success) {
+      setCollectionsList(getCollections());
+      setCollectionTokens(getAllCollectionTokens());
+      alert('Backup imported successfully!');
+    } else {
+      alert('Invalid backup file format.');
+    }
   };
 
   // Delete single request from collection
@@ -317,6 +349,8 @@ export default function App() {
         onCopyCurl={handleCopyCurl}
         onResetRequest={handleResetRequest}
         onOpenCurlModal={() => setIsCurlModalOpen(true)}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
       />
 
       {/* Main 3-Column Flat Layout Container */}
