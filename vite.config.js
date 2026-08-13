@@ -31,6 +31,7 @@ db.exec(`
     domain TEXT NOT NULL,
     method TEXT NOT NULL,
     url TEXT NOT NULL,
+    name TEXT,
     headers TEXT,
     params TEXT,
     body TEXT,
@@ -45,6 +46,8 @@ db.exec(`
     updated_at TEXT NOT NULL
   );
 `);
+
+try { db.exec('ALTER TABLE requests ADD COLUMN name TEXT'); } catch {}
 
 function getFullCollectionsData() {
   const collRows = db.prepare('SELECT * FROM collections ORDER BY updated_at ASC').all();
@@ -67,6 +70,7 @@ function getFullCollectionsData() {
 
     requestsByColl[collId].push({
       id: r.id,
+      name: r.name || '',
       method: r.method,
       url: r.url,
       headers: parsedHeaders,
@@ -92,6 +96,7 @@ function getFullCollectionsData() {
       updatedAt: new Date().toISOString(),
       requests: reqRows.map(r => ({
         id: r.id,
+        name: r.name || '',
         method: r.method,
         url: r.url,
         headers: JSON.parse(r.headers || '[]'),
@@ -172,19 +177,22 @@ export default defineConfig({
               const paramsJson = JSON.stringify(bodyObj.params || []);
               const lastResponseJson = JSON.stringify(bodyObj.lastResponse || null);
 
+              const reqName = (bodyObj.name || '').trim();
+
               db.prepare(`
-                INSERT INTO requests (id, collection_id, domain, method, url, headers, params, body, body_type, last_response, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO requests (id, collection_id, domain, method, url, name, headers, params, body, body_type, last_response, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                   method = excluded.method,
                   url = excluded.url,
+                  name = excluded.name,
                   headers = excluded.headers,
                   params = excluded.params,
                   body = excluded.body,
                   body_type = excluded.body_type,
                   last_response = excluded.last_response,
                   updated_at = excluded.updated_at
-              `).run(targetId, collId, domain, method, targetUrl, headersJson, paramsJson, bodyObj.body || '', bodyObj.bodyType || 'json', lastResponseJson, now);
+              `).run(targetId, collId, domain, method, targetUrl, reqName, headersJson, paramsJson, bodyObj.body || '', bodyObj.bodyType || 'json', lastResponseJson, now);
 
               res.setHeader('Content-Type', 'application/json');
               res.end(JSON.stringify(getFullCollectionsData()));

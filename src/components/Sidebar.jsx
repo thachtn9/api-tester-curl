@@ -56,11 +56,14 @@ export default function Sidebar({
   onSelectRequest,
   onDeleteCollectionRequest,
   onDeleteDomainGroup,
+  onRenameRequest,
   collectionTokens = {}
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCollections, setExpandedCollections] = useState({});
   const [copiedDomain, setCopiedDomain] = useState(null);
+  const [editingReqId, setEditingReqId] = useState(null);
+  const [editingName, setEditingName] = useState('');
 
   const handleCopyToken = (e, domain, token) => {
     e.stopPropagation();
@@ -322,13 +325,57 @@ export default function Sidebar({
                               <span className={`font-mono ${getMethodClass(req.method)}`} style={{ fontSize: '0.7rem', fontWeight: 700, minWidth: '38px' }}>
                                 {req.method || 'GET'}
                               </span>
-                              <span 
-                                className="font-mono" 
-                                style={{ fontSize: '0.78rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                                title={req.url || req.name}
-                              >
-                                {formatRelativePath(req.url || req.name)}
-                              </span>
+                              {editingReqId === req.id ? (
+                                <input
+                                  autoFocus
+                                  type="text"
+                                  className="input font-mono"
+                                  value={editingName}
+                                  placeholder={formatRelativePath(req.url)}
+                                  onChange={(e) => setEditingName(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      if (onRenameRequest) onRenameRequest(req, editingName);
+                                      setEditingReqId(null);
+                                    } else if (e.key === 'Escape') {
+                                      setEditingReqId(null);
+                                    }
+                                  }}
+                                  onBlur={() => {
+                                    if (onRenameRequest) onRenameRequest(req, editingName);
+                                    setEditingReqId(null);
+                                  }}
+                                  onClick={(e) => e.stopPropagation()}
+                                  style={{
+                                    fontSize: '0.78rem',
+                                    padding: '0.1rem 0.4rem',
+                                    height: '22px',
+                                    backgroundColor: 'var(--bg-primary)',
+                                    borderColor: 'var(--accent-indigo)',
+                                    flex: 1
+                                  }}
+                                />
+                              ) : (
+                                <span 
+                                  className="font-mono" 
+                                  onDoubleClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingReqId(req.id);
+                                    setEditingName(req.name || '');
+                                  }}
+                                  style={{
+                                    fontSize: '0.78rem',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    color: req.name ? 'var(--accent-cyan)' : 'inherit',
+                                    fontWeight: req.name ? 600 : 400
+                                  }}
+                                  title={`Double-click to rename!\nRaw URL: ${req.url}`}
+                                >
+                                  {req.name ? req.name : formatRelativePath(req.url)}
+                                </span>
+                              )}
                             </div>
 
                             {onDeleteCollectionRequest && (

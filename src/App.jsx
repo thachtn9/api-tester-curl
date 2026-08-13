@@ -357,6 +357,17 @@ export default function App() {
     setCollectionsList(updated);
   };
 
+  // Rename single request in collection
+  const handleRenameRequest = async (reqItem, newName) => {
+    if (!reqItem) return;
+    const updatedReq = {
+      ...reqItem,
+      name: newName ? newName.trim() : ''
+    };
+    const updatedCollections = await autoSaveToCollectionAsync(updatedReq);
+    setCollectionsList(updatedCollections);
+  };
+
   // Generate and copy cURL command string
   const handleCopyCurl = () => {
     const fullUrl = buildFullUrl(url, queryParams);
@@ -392,6 +403,7 @@ export default function App() {
             onSelectRequest={handleSelectRequest}
             onDeleteCollectionRequest={handleDeleteCollectionRequest}
             onDeleteDomainGroup={handleDeleteDomainGroup}
+            onRenameRequest={handleRenameRequest}
             collectionTokens={collectionTokens}
             onSetCollectionToken={async (dom, tok) => {
               const updated = await setCollectionTokenAsync(dom, tok);
