@@ -32,7 +32,8 @@ function SuggestInput({
   suggestions = [],
   placeholder = '',
   style = {},
-  className = 'input input-mono'
+  className = 'input input-mono',
+  endAdornment = null
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -82,7 +83,7 @@ function SuggestInput({
   };
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', flex: style.flex || 1 }}>
+    <div ref={containerRef} style={{ position: 'relative', flex: style.flex || 1, display: 'flex', alignItems: 'center' }}>
       <input
         className={className}
         type="text"
@@ -94,8 +95,27 @@ function SuggestInput({
           setSelectedIndex(0);
         }}
         onKeyDown={handleKeyDown}
-        style={{ ...style, width: '100%' }}
+        style={{
+          ...style,
+          width: '100%',
+          paddingRight: endAdornment ? '120px' : style.paddingRight || '0.75rem'
+        }}
       />
+
+      {endAdornment && (
+        <div
+          style={{
+            position: 'absolute',
+            right: '8px',
+            pointerEvents: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            zIndex: 2
+          }}
+        >
+          {endAdornment}
+        </div>
+      )}
 
       {isOpen && filtered.length > 0 && (
         <div
@@ -232,6 +252,29 @@ export default function KeyValueEditor({
             const headerKeyLower = (item.key || '').trim().toLowerCase();
             const valSuggestions = COMMON_HEADER_VALUES[headerKeyLower] || [];
 
+            const authBadge = isAuthHeader && collectionToken && !item.value ? (
+              <span
+                className="badge"
+                style={{
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  padding: '0.2rem 0.5rem',
+                  backgroundColor: 'rgba(6, 182, 212, 0.12)',
+                  color: 'var(--accent-cyan)',
+                  border: '1px solid rgba(6, 182, 212, 0.25)',
+                  borderRadius: 'var(--radius-sm)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  whiteSpace: 'nowrap'
+                }}
+                title={`Default Collection Key active:\n${collectionToken}`}
+              >
+                <Key size={11} style={{ color: 'var(--accent-cyan)' }} />
+                <span>Collection Key</span>
+              </span>
+            ) : null;
+
             return (
               <div 
                 key={item.id || index}
@@ -266,31 +309,15 @@ export default function KeyValueEditor({
                   style={{ flex: 1, fontSize: '0.85rem' }}
                 />
 
-                {/* Value Input with Autocomplete */}
+                {/* Value Input with Autocomplete & Embedded Badge */}
                 <SuggestInput
                   placeholder={valuePlaceholder}
                   value={item.value || ''}
                   suggestions={valSuggestions}
                   onChange={(val) => handleItemChange(index, 'value', val)}
                   style={{ flex: 1.5, fontSize: '0.85rem' }}
+                  endAdornment={authBadge}
                 />
-
-                {isAuthHeader && collectionToken && !item.value && (
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      color: 'var(--accent-cyan)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.2rem',
-                      whiteSpace: 'nowrap'
-                    }}
-                    title="Will use Collection Key by default when sending request"
-                  >
-                    <Key size={12} />
-                    <span>Collection Key</span>
-                  </span>
-                )}
 
                 {/* Delete Button */}
                 <button
