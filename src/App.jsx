@@ -18,7 +18,14 @@ import {
   setCollectionToken,
   removeCollectionToken,
   exportBackupData,
-  importBackupData
+  importBackupData,
+  getCollectionsAsync,
+  autoSaveToCollectionAsync,
+  deleteCollectionRequestAsync,
+  deleteDomainCollectionGroupAsync,
+  getAllCollectionTokensAsync,
+  setCollectionTokenAsync,
+  removeCollectionTokenAsync
 } from './services/storageService';
 import { generateCurl } from './utils/curlGenerator';
 import { extractJwtToken } from './utils/tokenExtractor';
@@ -79,6 +86,16 @@ export default function App() {
   // Storage state (Collections only)
   const [collections, setCollectionsList] = useState(() => getCollections());
   const [activeRequestId, setActiveRequestId] = useState(null);
+
+  useEffect(() => {
+    async function loadDbData() {
+      const colls = await getCollectionsAsync();
+      setCollectionsList(colls);
+      const tokens = await getAllCollectionTokensAsync();
+      setCollectionTokens(tokens);
+    }
+    loadDbData();
+  }, []);
 
   // Modal control state
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
@@ -210,7 +227,7 @@ export default function App() {
 
     const extracted = extractJwtToken(res.data);
     if (extracted && activeDomain) {
-      const updatedTokens = setCollectionToken(activeDomain, extracted);
+      const updatedTokens = await setCollectionTokenAsync(activeDomain, extracted);
       setCollectionTokens(updatedTokens);
     }
 
@@ -230,14 +247,14 @@ export default function App() {
       timestamp: new Date().toISOString()
     };
 
-    const updatedCollections = autoSaveToCollection(reqItem);
+    const updatedCollections = await autoSaveToCollectionAsync(reqItem);
     setCollectionsList(updatedCollections);
   };
 
-  const handleSaveDetectedToken = (token) => {
+  const handleSaveDetectedToken = async (token) => {
     const activeDomain = extractDomainFromUrl(url);
     if (!activeDomain || !token) return;
-    const updatedTokens = setCollectionToken(activeDomain, token);
+    const updatedTokens = await setCollectionTokenAsync(activeDomain, token);
     setCollectionTokens(updatedTokens);
   };
 
@@ -317,14 +334,14 @@ export default function App() {
   };
 
   // Delete single request from collection
-  const handleDeleteCollectionRequest = (reqId) => {
-    const updated = deleteCollectionRequest(reqId);
+  const handleDeleteCollectionRequest = async (reqId) => {
+    const updated = await deleteCollectionRequestAsync(reqId);
     setCollectionsList(updated);
   };
 
   // Delete entire domain group from collections
-  const handleDeleteDomainGroup = (domain) => {
-    const updated = deleteDomainCollectionGroup(domain);
+  const handleDeleteDomainGroup = async (domain) => {
+    const updated = await deleteDomainCollectionGroupAsync(domain);
     setCollectionsList(updated);
   };
 
@@ -364,8 +381,14 @@ export default function App() {
             onDeleteCollectionRequest={handleDeleteCollectionRequest}
             onDeleteDomainGroup={handleDeleteDomainGroup}
             collectionTokens={collectionTokens}
-            onSetCollectionToken={(dom, tok) => setCollectionTokens(setCollectionToken(dom, tok))}
-            onRemoveCollectionToken={(dom) => setCollectionTokens(removeCollectionToken(dom))}
+            onSetCollectionToken={async (dom, tok) => {
+              const updated = await setCollectionTokenAsync(dom, tok);
+              setCollectionTokens(updated);
+            }}
+            onRemoveCollectionToken={async (dom) => {
+              const updated = await removeCollectionTokenAsync(dom);
+              setCollectionTokens(updated);
+            }}
           />
         </div>
 
